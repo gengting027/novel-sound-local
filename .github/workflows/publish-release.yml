@@ -1,0 +1,81 @@
+name: Publish release from a run
+
+# One-shot publisher: attaches the APKs of an already-green Android APK run to
+# a GitHub Release. Used when the build finished before release publishing was
+# part of the pipeline; the tag build itself needs no re-run.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Android APK workflow run id that produced the APKs'
+        required: true
+      tag:
+        description: 'Release tag (must match the APK versionName, e.g. v1.0.207)'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the ARM64 and ARMv7 APKs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download "${{ inputs.run_id }}" -R "$GITHUB_REPOSITORY" \
+            --pattern 'fqapp-arm64-*' --dir dist/arm64
+          gh run download "${{ inputs.run_id }}" -R "$GITHUB_REPOSITORY" \
+            --pattern 'fqapp-armv7-*' --dir dist/armv7
+          find dist -name '*.apk' -type f -printf '%p %s bytes\n'
+
+      - name: Collect APKs and digests
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          find dist -name '*.apk' -type f -exec cp {} out/ \;
+          ls -l out
+          cd out
+          sha256sum *.apk | tee ../SHA256SUMS.txt
+
+      - name: Write the release notes
+        run: |
+          cat > notes.md <<'EOF'
+          ## 阅读 v1.0.207
+
+          应用改名：**什锦铺 → 阅读**。同时收敛为纯本地小说阅读器：书库导入、排版、进度与 WebDAV 云同步都在本机完成，不再包含在线短剧 / 漫剧 / 漫画 / 听书与联网后端。
+
+          ### 下载
+
+          | 设备 | 文件 |
+          | --- | --- |
+          | 绝大多数手机（64 位 ARM） | `app-arm64-v8a-release.apk` |
+          | 老旧 32 位设备 | `app-armeabi-v7a-release.apk` |
+
+          ### 安装说明
+
+          - 包名仍为 `com.fqapp.fqapp`，但签名证书与上游官方版不同：**设备上若已安装旧版「什锦铺」，请先卸载再安装**，否则会提示签名冲突（卸载会清除应用内数据）。
+          - 本包使用本项目自建密钥签名，属于 fork 自用/测试分发，不代表上游官方发布。
+          - 云同步目录默认名改为「阅读-云同步」。如需沿用旧目录，在同步设置里手动选择原来的「什锦铺-云同步」，数据不会丢。
+          EOF
+          cat notes.md
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag }}"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --title "阅读 $tag" --notes-file notes.md
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" \
+              --title "阅读 $tag" --notes-file notes.md --verify-tag
+          fi
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" out/*.apk SHA256SUMS.txt --clobber
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[] | "\(.name) \(.size) \(.state)"'
