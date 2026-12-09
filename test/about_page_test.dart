@@ -30,7 +30,7 @@ void main() {
     expect(find.text('阅读'), findsOneWidget);
     expect(find.text('小说 / 短剧 / 漫剧 / 漫画 / 听书聚合客户端'), findsNothing);
     // 介绍是一段正文，不再是「项目介绍」标题行。
-    expect(find.textContaining('所有签名与解密都在你的手机本地完成'), findsOneWidget);
+    expect(find.textContaining('所有数据都在你的手机本地处理'), findsOneWidget);
     expect(find.text('项目介绍'), findsNothing);
 
     expect(find.text('当前版本'), findsOneWidget);
