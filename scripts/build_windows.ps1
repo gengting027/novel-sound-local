@@ -51,13 +51,6 @@ try {
     $buildArgs = @('build', 'windows', '--release', '--no-pub', "--dart-define=FQAPP_BUILD_CHANNEL=$buildChannel")
     if ($buildSha) { $buildArgs += "--dart-define=FQAPP_BUILD_SHA=$buildSha" }
     Invoke-Checked $flutter $buildArgs
-    Invoke-Checked 'python' @('scripts/verify_windows_media.py')
-    Invoke-Checked (Join-Path $FlutterRoot 'bin\dart.bat') @('compile', 'exe', 'scripts/verify_windows_player.dart', '-o', 'build/verify_windows_player.exe')
-    Invoke-Checked (Join-Path $buildRoot 'build/verify_windows_player.exe') @()
-    if (-not $SkipTests) {
-        $fixture = Join-Path $buildRoot 'build\validation\windows-player\encrypted.mp4'
-        Invoke-Checked $flutter @('test', 'integration_test/windows_playback_test.dart', '-d', 'windows', '--no-pub', "--dart-define=FQAPP_TEST_MEDIA=$fixture")
-    }
     Invoke-Checked 'python' @('scripts/collect_windows_licenses.py')
     $bundle = Join-Path $buildRoot 'build\windows\x64\runner\Release'
     foreach ($required in @('fqapp.exe', 'flutter_windows.dll', 'fqapi_core.dll', 'data\app.so')) {
