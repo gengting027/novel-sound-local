@@ -1,0 +1,49 @@
+name: Format all
+
+# 临时工作流：本地没有 Flutter SDK。这里把整个仓库的 dart 文件按 CI 使用的
+# 同一版本格式化，产出补丁与整份文件，落地后即删。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: false
+          pub-cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Format everything
+        run: |
+          dart format lib test integration_test 2>&1 | tail -40
+          git diff -- '*.dart' > format.patch || true
+          wc -l format.patch
+          rm -rf formatted
+          for f in $(git diff --name-only -- '*.dart'); do
+            mkdir -p "formatted/$(dirname "$f")"
+            cp "$f" "formatted/$f"
+          done
+          find formatted -type f | sort
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: formatall
+          path: |
+            format.patch
+            formatted
+          if-no-files-found: ignore
