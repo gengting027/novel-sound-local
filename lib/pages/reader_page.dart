@@ -58,6 +58,7 @@ import '../widgets/reader/reader_presets_sheet.dart';
 import '../widgets/reader/reader_advanced_style_sheet.dart';
 import '../widgets/reader/reader_configurable_tips.dart';
 import '../widgets/reader/reader_more_config_sheet.dart';
+import '../widgets/reader/reader_text_input_dialog.dart';
 import '../widgets/reader/reader_menu_settings_sheet.dart';
 import '../widgets/reader/reader_floating_rail.dart';
 import '../widgets/reader/reader_content_settings_sheet.dart';

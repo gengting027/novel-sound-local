@@ -319,7 +319,7 @@ extension _ReaderPageConfiguration on _ReaderPageState {
     );
     if (bodyIndex < 0) return;
     final paragraph = body[bodyIndex] as ChapterParagraph;
-    final text = await showAiTextInputDialog(
+    final text = await showReaderTextInputDialog(
       context,
       title: '编辑正文段落',
       initial: paragraph.text,

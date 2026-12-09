@@ -33,7 +33,11 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos 2>&1 | tee analyze.log
+        # pipefail 必须加：没有它，管道的退出码取的是 tee 的 0，
+        # 分析出 error 的提交也会显示成 success。
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee analyze.log
 
       - name: Upload analyzer log
         if: always()
