@@ -216,7 +216,6 @@ class FqApp extends StatefulWidget {
 class _FqAppState extends State<FqApp> {
   AppThemeStyleStore get _styleStore =>
       widget.styleStore ?? AppThemeStyleStore.instance;
-  final _desktopRoutes = DesktopRouteObserver();
   final _navigatorKey = isMediaDesktop
       ? DesktopPlatform.navigatorKey
       : GlobalKey<NavigatorState>();
@@ -261,9 +260,6 @@ class _FqAppState extends State<FqApp> {
                     _lastMaterialEink = eink;
                     return MaterialApp(
                       navigatorKey: _navigatorKey,
-                      navigatorObservers: [
-                        if (isWindowsDesktop) _desktopRoutes,
-                      ],
                       builder: (context, child) {
                         final palette = HomePalette.of(context);
                         final content = TabletLayout(
@@ -912,6 +908,7 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
               child: ShellDock(
                 selectedIndex: _index,
                 onSelected: _selectTab,
+                overVideo: false,
                 staticMaterial: shellDockStaticMaterial(overVideo: false),
               ),
             ),

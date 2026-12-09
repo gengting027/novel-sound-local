@@ -5,7 +5,6 @@ const double _classicTouchTarget = 48;
 /// Three-layout controls ported from f329399's library_shelf_widgets.dart.
 enum _ClassicMenuAction {
   importBook('导入图书', LucideIcons.plus),
-  cachedBooks('离线缓存', LucideIcons.download),
   switchGrid('切换为宫格', LucideIcons.layout_grid, BookshelfLayout.grid),
   switchDouble('切换为双列', LucideIcons.columns_2, BookshelfLayout.doubleColumn),
   switchList('切换为列表', LucideIcons.list, BookshelfLayout.list),

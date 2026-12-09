@@ -79,7 +79,7 @@ class ShelfEmptyState extends StatelessWidget {
     actions: [
       GlassPillButton(
         key: const Key('shelf-browse-button'),
-        icon: LucideIcons.arrow_down_doc,
+        icon: LucideIcons.download,
         label: '导入图书',
         onPressed: onBrowse,
       ),

@@ -289,7 +289,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
 
   List<ReaderBookmark> _pageBookmarks = const [];
   int _pageBookmarksGeneration = 0;
-  Future<BookDetail>? _readerBookDetailFuture;
 
   ReaderBookmarkStore get _bookmarkStore =>
       widget.bookmarkStore ?? ReaderBookmarkStore.instance;

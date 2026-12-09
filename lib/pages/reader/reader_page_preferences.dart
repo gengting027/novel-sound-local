@@ -37,10 +37,8 @@ extension _ReaderPagePreferences on _ReaderPageState {
   MediaItem get _shelfEntry =>
       widget.shelfItem ??
       MediaItem(
-        id: shuqiBookIdFromReaderId(widget.bookId) ?? widget.bookId,
-        source: shuqiBookIdFromReaderId(widget.bookId) != null
-            ? shuqiSourceId
-            : 'fanqie',
+        id: widget.bookId,
+        source: 'local',
         title: widget.title,
         cover: widget.cover,
         author: '',

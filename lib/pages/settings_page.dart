@@ -457,61 +457,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
 /// 视频解码器选择行：先读出持久化值，选择后把行内值同步为新选择。
 ///
-/// Kept stateful so a save that only updates the decoder cache rebuilds the
-/// selector; the upstream `StateSetter` refresh pattern is not needed here.
-class _VideoDecoderMenu extends StatefulWidget {
-  const _VideoDecoderMenu();
-
-  @override
-  State<_VideoDecoderMenu> createState() => _VideoDecoderMenuState();
-}
-
-class _VideoDecoderMenuState extends State<_VideoDecoderMenu> {
-  VideoDecoderPreference _value = DecoderPreferenceCache.current;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final value = await PlayerPreferences.loadVideoDecoder();
-      if (mounted) setState(() => _value = value);
-    } catch (_) {
-      // Keep the in-memory default when disk cannot be read.
-    }
-  }
-
-  Future<void> _save(BuildContext context, VideoDecoderPreference value) async {
-    if (value == _value) return;
-    try {
-      await DecoderPreferenceCache.set(value);
-      if (mounted) setState(() => _value = value);
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('解码器设置未能保存')));
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      GlassSettingMenu<VideoDecoderPreference>(
-        icon: CupertinoIcons.videocam,
-        label: '视频解码器',
-        value: _value,
-        options: {
-          for (final value in VideoDecoderPreference.values) value: value.label,
-        },
-        reduceMotion: MediaQuery.disableAnimationsOf(context),
-        onChanged: (value) => _save(context, value),
-      );
-}
-
 /// 主题模式的可选项：三种深浅色模式 + 墨水屏。墨水屏本不是 ThemeMode，
 /// 但用户眼里它就是第四种外观，所以放进同一个选择器（同 legado）。
 enum _AppearanceChoice {

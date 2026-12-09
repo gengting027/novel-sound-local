@@ -84,7 +84,6 @@ import '../services/reader_auto_read.dart';
 import '../services/reader_tap_zones.dart';
 import '../services/reader_underline_store.dart';
 import '../services/shelf_store.dart';
-import '../services/shuqi_reader_source.dart';
 import '../services/shelf_toggle.dart';
 import '../services/system_tts.dart';
 import '../widgets/app_ui/app_ui_scope.dart';

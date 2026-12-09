@@ -22,7 +22,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/media_item.dart';
 import '../models/reading_stats.dart';
-import '../services/book_open_preferences.dart';
 import '../services/imported_book_store.dart';
 import '../services/library_store.dart';
 import '../services/media_history_store.dart';

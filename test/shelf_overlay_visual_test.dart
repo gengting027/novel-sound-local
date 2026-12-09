@@ -141,7 +141,7 @@ void main() {
             ).copyWith(size: const Size(390, 844), disableAnimations: true),
             child: child!,
           ),
-          home: LibraryPage(cacheStore: MemoryChapterCache()),
+          home: const LibraryPage(),
         ),
       ),
     );

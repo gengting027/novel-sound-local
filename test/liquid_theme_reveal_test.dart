@@ -251,7 +251,6 @@ void main() {
         ProviderScope(
           child: app.FqApp(
             initializer: () => startup.future,
-            backendStarter: () async {},
           ),
         ),
       );

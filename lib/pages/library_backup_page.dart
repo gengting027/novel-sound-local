@@ -151,15 +151,13 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
         final groups = backup.groupsIncluded
             ? '、${result.groups} 个分组（${result.assignments} 条分类归属）'
             : '';
-        final ai = _service.lastAiRestore;
         final marks = _service.lastReadingMarksRestore;
         _message =
             '恢复完成：新增 ${result.shelf} 条收藏、${result.history} 条进度、'
             '${result.episodes} 集已看标记$groups。\n'
             '保留本机已有收藏/进度 '
             '${backup.shelf.length + backup.history.length - result.shelf - result.history} 条。'
-            '${marks == null ? '' : '\n新增 ${marks.bookmarks} 个书签、${marks.underlines} 条划线。'}'
-            '${ai == null ? '' : '\n${ai.summary}'}';
+            '${marks == null ? '' : '\n新增 ${marks.bookmarks} 个书签、${marks.underlines} 条划线。'}';
       });
     }, restoring: true);
   }
@@ -223,15 +221,6 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
             subtitle: '保存收藏、进度、书签、划线和已看剧集',
             enabled: enabled,
             onPressed: _export,
-          ),
-          SettingsActionRow(
-            key: const ValueKey('backup-export-ai'),
-            icon: CupertinoIcons.doc_on_doc,
-            classicIcon: LucideIcons.files,
-            title: '按书导出 AI 资产',
-            subtitle: '单个备份仍超 16 MB 时使用；每本书一个文件',
-            enabled: enabled,
-            onPressed: _exportBook,
           ),
           SettingsActionRow(
             key: const ValueKey('backup-import'),

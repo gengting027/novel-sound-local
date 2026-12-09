@@ -142,13 +142,10 @@ void main() {
         await service.restore(backup);
         expect(service.lastReadingMarksRestore, (bookmarks: 0, underlines: 0));
 
-        final exported = await service.capture(
-          includeAi: false,
-          includeReadingMarks: true,
-        );
+        final exported = await service.capture(includeReadingMarks: true);
         expect(exported.readingMarks!.bookmarks.single.text, '本机已有摘录');
         expect(exported.readingMarks!.underlineCount, 2);
-        expect((await service.capture(includeAi: false)).readingMarks, isNull);
+        expect((await service.capture()).readingMarks, isNull);
       },
     );
 
