@@ -374,8 +374,7 @@ extension _ReaderPageSelection on _ReaderPageState {
       layout.sourceOffsetForDisplay(selection.start),
       layout.sourceOffsetForDisplay(selection.end, bias: TextBoundaryBias.end),
     );
-    // AI and display rewrites can change the text seen by custom rules.
-    // Keep quick replacement on unchanged ranges; the settings entry remains.
+    // 替换规则会改写渲染出来的文本，偏移对不上就不能拿来当快捷替换的输入。
     return source.trim().isEmpty ||
             source.length > 2048 ||
             source != layout.textInRange(selection.start, selection.end)
@@ -388,11 +387,6 @@ extension _ReaderPageSelection on _ReaderPageState {
     final layout = _chapterLayout;
     if (selection == null || layout == null || !selection.isValid) return;
     final selectedText = layout.textInRange(selection.start, selection.end);
-    final selectedBlock = layout.blockAtOffset(selection.start);
-    final paragraphIndex = layout.blocks
-        .where((item) => !item.isTitle && !item.isImage)
-        .toList()
-        .indexWhere((item) => identical(item, selectedBlock));
     switch (action) {
       case ReaderParagraphAction.copy:
         await Clipboard.setData(ClipboardData(text: selectedText));
