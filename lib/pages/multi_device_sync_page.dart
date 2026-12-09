@@ -76,9 +76,9 @@ class _MultiDeviceSyncPageState extends State<MultiDeviceSyncPage> {
     });
   }
 
-  void notice(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+  void notice(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> toggle(bool value) async {
     setState(() {

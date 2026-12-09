@@ -104,9 +104,9 @@ class LoadingSkeleton extends StatelessWidget {
                 ink: Theme.of(context).colorScheme.onSurface,
                 dark: Theme.of(context).brightness == Brightness.dark,
                 base: Theme.of(context).brightness == Brightness.dark
-                    ? Theme.of(
-                            context,
-                          ).extension<WenkuTonalColors>()?.glassSurface ??
+                    ? Theme.of(context)
+                              .extension<WenkuTonalColors>()
+                              ?.glassSurface ??
                           ArchiveDesign.darkSurface
                     : Theme.of(context).extension<WenkuTonalColors>()?.milk ??
                           ArchiveDesign.milk,
@@ -482,9 +482,9 @@ class _ArchiveShelfSkeletonState extends State<ArchiveShelfSkeleton>
                                         .extension<WenkuTonalColors>()
                                         ?.glassSurface ??
                                     ArchiveDesign.darkSurface
-                              : Theme.of(
-                                      context,
-                                    ).extension<WenkuTonalColors>()?.milk ??
+                              : Theme.of(context)
+                                        .extension<WenkuTonalColors>()
+                                        ?.milk ??
                                     ArchiveDesign.milk,
                         ),
                         child: SizedBox(

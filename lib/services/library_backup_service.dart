@@ -1,4 +1,5 @@
 import 'platform_channel.dart';
+
 import 'dart:isolate';
 
 import 'package:flutter/services.dart';

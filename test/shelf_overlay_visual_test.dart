@@ -136,9 +136,8 @@ void main() {
             ],
           ),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(size: const Size(390, 844), disableAnimations: true),
+            data: MediaQuery.of(context)
+                .copyWith(size: const Size(390, 844), disableAnimations: true),
             child: child!,
           ),
           home: const LibraryPage(),

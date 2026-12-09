@@ -252,36 +252,39 @@ class ReaderParagraphMenu extends StatelessWidget {
     availableActions: availableActions,
   );
 
-  (String, IconData, String) _presentation(
-    ReaderParagraphAction action,
-  ) => switch (action) {
-    ReaderParagraphAction.copy => ('复制', LucideIcons.copy, 'copy'),
-    ReaderParagraphAction.listen => ('从本段听', LucideIcons.headphones, 'listen'),
-    ReaderParagraphAction.underline => (
-      '划线',
-      LucideIcons.highlighter,
-      'underline',
-    ),
-    ReaderParagraphAction.removeUnderline => (
-      paragraphScoped ? '取消划线' : '删除划线',
-      LucideIcons.eraser,
-      'underline',
-    ),
-    ReaderParagraphAction.bookmark => (
-      '书签',
-      LucideIcons.bookmark_plus,
-      'bookmark',
-    ),
-    ReaderParagraphAction.replace => ('替换', LucideIcons.replace, 'replace'),
-    ReaderParagraphAction.search => ('搜索', LucideIcons.search, 'search'),
-    ReaderParagraphAction.dictionary => (
-      '字典',
-      LucideIcons.book_open,
-      'dictionary',
-    ),
-    ReaderParagraphAction.browser => ('浏览器', LucideIcons.globe, 'browser'),
-    ReaderParagraphAction.edit => ('编辑', LucideIcons.pencil, 'edit'),
-  };
+  (String, IconData, String) _presentation(ReaderParagraphAction action) =>
+      switch (action) {
+        ReaderParagraphAction.copy => ('复制', LucideIcons.copy, 'copy'),
+        ReaderParagraphAction.listen => (
+          '从本段听',
+          LucideIcons.headphones,
+          'listen',
+        ),
+        ReaderParagraphAction.underline => (
+          '划线',
+          LucideIcons.highlighter,
+          'underline',
+        ),
+        ReaderParagraphAction.removeUnderline => (
+          paragraphScoped ? '取消划线' : '删除划线',
+          LucideIcons.eraser,
+          'underline',
+        ),
+        ReaderParagraphAction.bookmark => (
+          '书签',
+          LucideIcons.bookmark_plus,
+          'bookmark',
+        ),
+        ReaderParagraphAction.replace => ('替换', LucideIcons.replace, 'replace'),
+        ReaderParagraphAction.search => ('搜索', LucideIcons.search, 'search'),
+        ReaderParagraphAction.dictionary => (
+          '字典',
+          LucideIcons.book_open,
+          'dictionary',
+        ),
+        ReaderParagraphAction.browser => ('浏览器', LucideIcons.globe, 'browser'),
+        ReaderParagraphAction.edit => ('编辑', LucideIcons.pencil, 'edit'),
+      };
 
   Color _background(BuildContext context) {
     if (menuSettings?.flag('textSelectionFollowFloatingPalette') == true) {

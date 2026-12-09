@@ -89,9 +89,8 @@ class _TextReplacementPageState extends State<TextReplacementPage> {
       await _save(rules, enabled: enabled);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(_errorText(error))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_errorText(error))));
       }
     }
   }

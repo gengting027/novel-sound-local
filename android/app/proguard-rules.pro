@@ -6,9 +6,6 @@
 # relying on the transitive consumer rules that androidx.annotation ships for
 # @Keep. A JNI contract must not depend on an indirect dependency.
 #
-# The Rust core (libfqapi_core.so) has NO Java JNI surface: Flutter reaches it
-# through flutter_rust_bridge over dart:ffi, so no keep rule is needed for it.
-
 # --- libshortplay_crypto.so (native/android/jni_bridge.c) ----------------
 # Exports Java_com_example_shortplay_CryptoNative_*. The package name is part
 # of the exported symbol, so it must survive obfuscation.

@@ -261,9 +261,8 @@ class ReaderMenuSettings {
   Map<String, dynamic> toJson() => effective.toJson();
 
   factory ReaderMenuSettings.fromJson(Object? raw) => ReaderMenuSettings(
-    config: ReaderConfigValues(
-      defaults,
-    ).update(ReaderConfigValues.fromJson(raw).values),
+    config: ReaderConfigValues(defaults)
+        .update(ReaderConfigValues.fromJson(raw).values),
   );
 
   static Future<ReaderMenuSettings> load() async {

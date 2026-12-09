@@ -33,9 +33,8 @@ class _ThemePageState extends State<ThemePage> {
     final selection = ++_selection;
     final saved = await _store.select(style);
     if (!mounted || selection != _selection || saved) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('主题已切换，但未能保存。请重试。')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('主题已切换，但未能保存。请重试。')));
   }
 
   @override

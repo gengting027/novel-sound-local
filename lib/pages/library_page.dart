@@ -1,8 +1,11 @@
 import '../widgets/tablet_layout.dart';
+
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+
 import '../services/sync/multi_device_sync_service.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';

@@ -67,9 +67,8 @@ class ShelfPerformanceScope extends StatelessWidget {
       preferences: preferences,
       explicitReduceMotion: reduce,
       child: MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(disableAnimations: reduce || eink),
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: reduce || eink),
         child: child,
       ),
     );

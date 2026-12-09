@@ -8,9 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/pages/reader_page.dart';
 import 'package:fqapp/widgets/wenku/wenku_segments.dart';
-import 'package:fqapp/services/app_theme.dart';
 import 'package:fqapp/services/reader_preferences.dart';
 import 'package:fqapp/widgets/reader/reader_paged_view.dart';
+
 import 'support/fakes.dart';
 import 'support/reader_settings_nav.dart';
 
@@ -248,9 +248,8 @@ void main() {
           tester,
           MaterialApp(
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(padding: padding, viewPadding: padding),
+              data: MediaQuery.of(context)
+                  .copyWith(padding: padding, viewPadding: padding),
               child: child!,
             ),
             home: _reader(),

@@ -88,9 +88,8 @@ class _AdvancedStyleSheetState extends State<_AdvancedStyleSheet> {
 
   void _message(Object value) {
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$value')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$value')));
     }
   }
 
@@ -1152,9 +1151,8 @@ Widget _readerColorTile(
         '$label · RGB / ARGB 十六进制',
         '#${color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}',
         validator: (value) =>
-            RegExp(
-              r'^#?(?:[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$',
-            ).hasMatch(value.trim())
+            RegExp(r'^#?(?:[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$')
+                .hasMatch(value.trim())
             ? null
             : '请输入6位RGB或8位ARGB色值',
       );

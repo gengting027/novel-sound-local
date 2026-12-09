@@ -70,9 +70,8 @@ class IosPlatform {
           return DesktopPlatform.instance.invoke(channel, method, arguments);
         case 'fqapp/system_tts':
           final iosSession = IosAudioSession.generation;
-          final result = await MethodChannel(
-            channel,
-          ).invokeMethod<dynamic>(method, arguments);
+          final result = await MethodChannel(channel)
+              .invokeMethod<dynamic>(method, arguments);
           if (const {'pause', 'stop', 'shutdown'}.contains(method)) {
             await IosAudioSession.releaseIfIdle(session: iosSession);
           }

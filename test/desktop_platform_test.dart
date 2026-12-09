@@ -398,9 +398,8 @@ void main() {
       );
       await LinuxPlatform.install();
       await expectLater(
-        const AppMethodChannel(
-          'fqapp/system_tts',
-        ).invokeMethod<void>('initialize'),
+        const AppMethodChannel('fqapp/system_tts')
+            .invokeMethod<void>('initialize'),
         throwsA(
           isA<PlatformException>().having((e) => e.code, 'code', 'TTS_ERROR'),
         ),
@@ -440,9 +439,8 @@ void main() {
       );
       await LinuxPlatform.install();
       await expectLater(
-        const AppMethodChannel(
-          'fqapp/native_player',
-        ).invokeMethod<void>('play', {'id': -1}),
+        const AppMethodChannel('fqapp/native_player')
+            .invokeMethod<void>('play', {'id': -1}),
         throwsA(
           isA<PlatformException>().having(
             (e) => e.code,
@@ -542,78 +540,75 @@ void main() {
     expect(await decodeLinuxText(Uint8List.fromList([0xd6, 0xd0])), '中');
   }, skip: !Platform.isLinux);
 
-  test(
-    'Linux close waits for local initialization, flush and media shutdown before app exit',
-    () async {
-      final startup = Completer<void>();
-      final stopped = Completer<void>();
-      final shutdown = Completer<void>();
-      final messenger = binding.defaultBinaryMessenger;
-      final cleanups = <String>[];
-      messenger.setMockMethodCallHandler(
-        const MethodChannel('fqapp/system_tts'),
-        (call) async {
-          cleanups.add(call.method);
-          shutdown.complete();
-          await stopped.future;
-          return null;
-        },
-      );
-      messenger.setMockMethodCallHandler(
-        const MethodChannel('fqapp/native_player'),
-        (call) async {
-          cleanups.add(call.method);
-          return null;
-        },
-      );
-      messenger.setMockMethodCallHandler(
-        const MethodChannel('fqapp/desktop_session'),
-        (call) async {
-          expect(call.arguments, {'on': false});
-          cleanups.add(call.method);
-          return null;
-        },
-      );
-      LinuxPlatform.localDataInitialization = startup.future;
-      LinuxPlatform.beforeClose = () async {
-        cleanups.add('flush');
-      };
-      const windowChannel = MethodChannel('window_manager');
-      final windowCalls = <String>[];
-      messenger.setMockMethodCallHandler(windowChannel, (call) async {
-        windowCalls.add(call.method);
+  test('Linux close waits for local initialization, flush and media shutdown before app exit', () async {
+    final startup = Completer<void>();
+    final stopped = Completer<void>();
+    final shutdown = Completer<void>();
+    final messenger = binding.defaultBinaryMessenger;
+    final cleanups = <String>[];
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('fqapp/system_tts'),
+      (call) async {
+        cleanups.add(call.method);
+        shutdown.complete();
+        await stopped.future;
         return null;
-      });
-      binding.onExit = (type, code) {
-        expect(type, AppExitType.required);
-        expect(code, 0);
-        cleanups.add('exit');
-        return AppExitResponse.exit;
-      };
-      addTearDown(() {
-        LinuxPlatform.beforeClose = null;
-        LinuxPlatform.localDataInitialization = null;
-        messenger.setMockMethodCallHandler(windowChannel, null);
-        binding.onExit = null;
-      });
-      final closing = LinuxPlatform().onWindowClose();
-      await Future<void>.delayed(Duration.zero);
-      expect(cleanups, isEmpty);
-      startup.complete();
-      await Future.any([closing, shutdown.future]);
-      expect(cleanups, ['flush', 'shutdown']);
-      stopped.complete();
-      await closing;
-      expect(cleanups, [
-        'flush',
-        'shutdown',
-        'stopListenForeground',
-        'setKeepScreenOn',
-        'exit',
-      ]);
-      expect(windowCalls, isEmpty);
-    },
-  );
+      },
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('fqapp/native_player'),
+      (call) async {
+        cleanups.add(call.method);
+        return null;
+      },
+    );
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('fqapp/desktop_session'),
+      (call) async {
+        expect(call.arguments, {'on': false});
+        cleanups.add(call.method);
+        return null;
+      },
+    );
+    LinuxPlatform.localDataInitialization = startup.future;
+    LinuxPlatform.beforeClose = () async {
+      cleanups.add('flush');
+    };
+    const windowChannel = MethodChannel('window_manager');
+    final windowCalls = <String>[];
+    messenger.setMockMethodCallHandler(windowChannel, (call) async {
+      windowCalls.add(call.method);
+      return null;
+    });
+    binding.onExit = (type, code) {
+      expect(type, AppExitType.required);
+      expect(code, 0);
+      cleanups.add('exit');
+      return AppExitResponse.exit;
+    };
+    addTearDown(() {
+      LinuxPlatform.beforeClose = null;
+      LinuxPlatform.localDataInitialization = null;
+      messenger.setMockMethodCallHandler(windowChannel, null);
+      binding.onExit = null;
+    });
+    final closing = LinuxPlatform().onWindowClose();
+    await Future<void>.delayed(Duration.zero);
+    expect(cleanups, isEmpty);
+    startup.complete();
+    await Future.any([closing, shutdown.future]);
+    expect(cleanups, ['flush', 'shutdown']);
+    stopped.complete();
+    await closing;
+    expect(cleanups, [
+      'flush',
+      'shutdown',
+      'stopListenForeground',
+      'setKeepScreenOn',
+      'exit',
+    ]);
+    expect(windowCalls, isEmpty);
+  });
 
   test(
     'Linux close logs cleanup failures, releases native media and exits once',
@@ -941,9 +936,8 @@ void main() {
         throwsA(isA<FileSystemException>()),
       );
       await expectLater(
-        const AppMethodChannel(
-          'fqapp/downloads',
-        ).invokeMethod<void>('deleteAll'),
+        const AppMethodChannel('fqapp/downloads')
+            .invokeMethod<void>('deleteAll'),
         throwsA(
           isA<PlatformException>().having(
             (e) => e.code,

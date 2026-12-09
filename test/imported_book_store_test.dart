@@ -179,9 +179,8 @@ void main() {
 
       expect(parsed.chapters.map((chapter) => chapter.title), ['目录', '第一章']);
       expect(
-        ChapterContent.fromCacheText(
-          parsed.chapters.first.text,
-        ).blocks.map((block) => block.readerText),
+        ChapterContent.fromCacheText(parsed.chapters.first.text).blocks
+            .map((block) => block.readerText),
         ['目录'],
       );
       expect(parsed.chapters.last.text, contains('正文一'));
@@ -289,9 +288,8 @@ void main() {
         );
       }
       expect(
-        ChapterContent.fromCacheText(
-          await second.readAsString(),
-        ).blockTypesChecked,
+        ChapterContent.fromCacheText(await second.readAsString())
+            .blockTypesChecked,
         isTrue,
       );
       await file.writeAsString('旧的拍平正文');
@@ -555,9 +553,9 @@ void main() {
       final manifest = File(
         '${imported.directory}${Platform.pathSeparator}book.json',
       );
-      final raw =
-          jsonDecode(await manifest.readAsString(encoding: utf8))
-              as Map<String, dynamic>;
+      final raw = jsonDecode(
+        await manifest.readAsString(encoding: utf8),
+      ) as Map<String, dynamic>;
       raw['cover'] = '../../etc/passwd';
       await manifest.writeAsString(jsonEncode(raw), encoding: utf8);
 

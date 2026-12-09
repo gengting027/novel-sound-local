@@ -64,9 +64,8 @@ class ReaderSettingsCategoryGrid extends StatelessWidget {
 
               final card = DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: .42),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest
+                      .withValues(alpha: .42),
                   borderRadius: BorderRadius.circular(18),
                   border: MediaQuery.highContrastOf(context)
                       ? Border.all(color: Theme.of(context).colorScheme.outline)

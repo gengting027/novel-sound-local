@@ -360,17 +360,11 @@ Map<String, dynamic> _assignment(String group, {int at = 1}) => {
 };
 
 Uint8List _bytesWithGroups(Object? groups) {
-  final base =
-      jsonDecode(
-            utf8.decode(
-              LibraryBackup.capture(
-                shelf: [],
-                history: [],
-                watched: {},
-              ).encode(),
-            ),
-          )
-          as Map<String, dynamic>;
+  final base = jsonDecode(
+    utf8.decode(
+      LibraryBackup.capture(shelf: [], history: [], watched: {}).encode(),
+    ),
+  ) as Map<String, dynamic>;
   base['groups'] = groups;
   return Uint8List.fromList(utf8.encode(jsonEncode(base)));
 }

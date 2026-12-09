@@ -425,9 +425,9 @@ class _GlassDockState extends State<GlassDock> with TickerProviderStateMixin {
                               onTapUp: (details) {
                                 if (!_dragging && !_pointerCancelled) {
                                   _commit(
-                                    _fingerPosition(
-                                      details.localPosition.dx,
-                                    ).round().clamp(0, widget.items.length - 1),
+                                    _fingerPosition(details.localPosition.dx)
+                                        .round()
+                                        .clamp(0, widget.items.length - 1),
                                   );
                                 }
                               },

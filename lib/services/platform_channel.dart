@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 /// In-process Windows adapters retain the existing Android channel contracts.

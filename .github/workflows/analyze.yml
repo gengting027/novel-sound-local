@@ -1,7 +1,7 @@
 name: Analyze
 
 # 轻量静态分析：只跑 flutter analyze，给本地无 Flutter SDK 时一个快速反馈回路。
-# 完整构建见 android-apk.yml / windows.yml。
+# 完整构建见 android-apk.yml。
 
 on:
   workflow_dispatch:

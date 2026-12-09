@@ -233,9 +233,8 @@ class WebDavBookClient {
               int.tryParse(_firstChildText(prop, 'getcontentlength') ?? '') ??
               0,
           modified:
-              DateTime.tryParse(
-                _firstChildText(prop, 'getlastmodified') ?? '',
-              )?.millisecondsSinceEpoch ??
+              DateTime.tryParse(_firstChildText(prop, 'getlastmodified') ?? '')
+                  ?.millisecondsSinceEpoch ??
               0,
         ),
       );

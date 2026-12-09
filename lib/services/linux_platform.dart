@@ -62,17 +62,16 @@ class LinuxPlatform with WindowListener {
     );
     await _instance._sessionEvents?.cancel();
     _instance._sessionEvents =
-        const EventChannel(
-          'fqapp/desktop_session_events',
-        ).receiveBroadcastStream().listen(
-          DesktopSystemSession.instance.accept,
-          onError: (Object error) =>
-              AppLog.w('session', 'Linux session unavailable: $error'),
-        );
+        const EventChannel('fqapp/desktop_session_events')
+            .receiveBroadcastStream()
+            .listen(
+              DesktopSystemSession.instance.accept,
+              onError: (Object error) =>
+                  AppLog.w('session', 'Linux session unavailable: $error'),
+            );
     try {
-      final caps = await const MethodChannel(
-        'fqapp/desktop_session',
-      ).invokeMapMethod<String, dynamic>('capabilities');
+      final caps = await const MethodChannel('fqapp/desktop_session')
+          .invokeMapMethod<String, dynamic>('capabilities');
       if (caps?['locked'] is bool) {
         DesktopSystemSession.instance.accept({
           'type': 'locked',
@@ -288,19 +287,19 @@ class LinuxPlatform with WindowListener {
     if (flushLocalData != null) await cleanUp(flushLocalData);
     await cleanUp(DesktopPlatform.instance.disposeMedia);
     await cleanUp(
-      () => const MethodChannel(
-        'fqapp/system_tts',
-      ).invokeMethod<void>('shutdown'),
+      () =>
+          const MethodChannel('fqapp/system_tts')
+              .invokeMethod<void>('shutdown'),
     );
     await cleanUp(
-      () => const MethodChannel(
-        'fqapp/native_player',
-      ).invokeMethod<void>('stopListenForeground'),
+      () =>
+          const MethodChannel('fqapp/native_player')
+              .invokeMethod<void>('stopListenForeground'),
     );
     await cleanUp(
-      () => const MethodChannel(
-        'fqapp/desktop_session',
-      ).invokeMethod<void>('setKeepScreenOn', {'on': false}),
+      () =>
+          const MethodChannel('fqapp/desktop_session')
+              .invokeMethod<void>('setKeepScreenOn', {'on': false}),
     );
     await cleanUp(() async {
       await _sessionEvents?.cancel();

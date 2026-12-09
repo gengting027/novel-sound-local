@@ -6,8 +6,9 @@ import '../models/media_item.dart';
 import 'chapter_text_formatter.dart';
 import 'text_replacement_engine.dart';
 
-typedef ReaderFullSearchLoader =
-    Future<TextReplacementResult> Function(Chapter chapter);
+typedef ReaderFullSearchLoader = Future<TextReplacementResult> Function(
+  Chapter chapter,
+);
 
 typedef ReaderFullSearchCancellableLoader =
     Future<TextReplacementResult> Function(

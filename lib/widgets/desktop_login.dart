@@ -1,6 +1,9 @@
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
+
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_windows/webview_windows.dart';
 
@@ -12,9 +15,8 @@ class DesktopLogin extends StatefulWidget {
   static Future<void> _initialize() => _initializing ??=
       (() async {
         final root = await getApplicationSupportDirectory();
-        final profile = await Directory(
-          '${root.path}/webview',
-        ).create(recursive: true);
+        final profile = await Directory('${root.path}/webview')
+            .create(recursive: true);
         await WebviewController.initializeEnvironment(
           userDataPath: profile.path,
         );

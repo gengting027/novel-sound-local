@@ -313,9 +313,8 @@ class _ReaderFloatingEditorState extends State<_ReaderFloatingEditor> {
         ? int.tryParse(hex, radix: 16)
         : null;
     if (selected == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('请输入 8 位 ARGB 十六进制颜色')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请输入 8 位 ARGB 十六进制颜色')));
       return;
     }
     _appearance(key, selected);

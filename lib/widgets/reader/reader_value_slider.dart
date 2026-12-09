@@ -210,9 +210,8 @@ class _ReaderValueSliderState extends State<ReaderValueSlider> {
             final painter = TextPainter(
               text: TextSpan(
                 text: text,
-                style: DefaultTextStyle.of(
-                  context,
-                ).style.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                style: DefaultTextStyle.of(context).style
+                    .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               textDirection: Directionality.of(context),
               textScaler: MediaQuery.textScalerOf(context),

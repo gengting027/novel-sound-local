@@ -82,9 +82,8 @@ class _CharacterSheetState extends State<_CharacterSheet> {
 
   void _message(Object error) {
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$error')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$error')));
     }
   }
 
@@ -804,9 +803,8 @@ class _CharacterMarkSettingsState extends State<_CharacterMarkSettings> {
       await widget.store.saveMarks(widget.store.marks.copyWith(changes));
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }
@@ -947,9 +945,8 @@ class _CharacterMarkSettingsState extends State<_CharacterMarkSettings> {
                     '${_colorLabel(key)} · RGB / ARGB',
                     '',
                     validate: (source) =>
-                        RegExp(
-                          r'^#?(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$',
-                        ).hasMatch(source.trim())
+                        RegExp(r'^#?(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$')
+                            .hasMatch(source.trim())
                         ? null
                         : '请输入6或8位十六进制颜色',
                   );

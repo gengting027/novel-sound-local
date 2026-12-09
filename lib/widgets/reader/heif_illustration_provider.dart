@@ -17,8 +17,11 @@ typedef HeifBytesLoader = Future<Uint8List> Function(String url);
 
 /// Turns HEIF bytes into PNG. Production uses the Windows bridge; tests inject
 /// their own.
-typedef HeifPngDecoder =
-    Future<Uint8List> Function(Uint8List bytes, int width, int height);
+typedef HeifPngDecoder = Future<Uint8List> Function(
+  Uint8List bytes,
+  int width,
+  int height,
+);
 
 /// True when this build should route [url] through the HEIF bridge: Windows,
 /// and the CDN named the illustration `.heic`/`.heif`.

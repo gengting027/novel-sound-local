@@ -71,9 +71,8 @@ class EasyGlassSurface extends StatelessWidget {
           refractionWidth: resolvedThickness,
           blur: resolvedBlur,
           color: ui.Color.alphaBlend(
-            const ui.Color(
-              0xffffffff,
-            ).withValues(alpha: emission.clamp(0, .05)),
+            const ui.Color(0xffffffff)
+                .withValues(alpha: emission.clamp(0, .05)),
             tint,
           ),
         ),

@@ -434,14 +434,12 @@ class _AppBootstrapState extends State<AppBootstrap> {
     try {
       await Clipboard.setData(ClipboardData(text: _failureDiagnostics));
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('已复制诊断，请粘贴到问题反馈中')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已复制诊断，请粘贴到问题反馈中')));
     } on PlatformException {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('复制失败，请重试或长按下方日志复制')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('复制失败，请重试或长按下方日志复制')));
     }
   }
 
@@ -768,9 +766,8 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
       ),
     );
     if (!mounted || goToTheme != true) return;
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const ThemePage()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ThemePage()));
   }
 
   @override

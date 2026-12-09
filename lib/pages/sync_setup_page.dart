@@ -13,9 +13,9 @@ import '../widgets/settings/settings_widgets.dart';
 import 'sync_folder_picker.dart';
 
 typedef CloudSyncLogin = Future<String?> Function(String provider);
-Future<String?> loginCloudSync(String provider) => const AppMethodChannel(
-  'fqapp/cloud_login',
-).invokeMethod<String>('login', {'provider': provider});
+Future<String?> loginCloudSync(String provider) =>
+    const AppMethodChannel('fqapp/cloud_login')
+        .invokeMethod<String>('login', {'provider': provider});
 
 class SyncSetupPage extends StatefulWidget {
   const SyncSetupPage({

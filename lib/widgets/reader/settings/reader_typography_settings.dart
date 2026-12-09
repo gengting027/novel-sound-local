@@ -10,17 +10,16 @@ import 'reader_settings_widgets.dart';
 
 enum ReaderTypographyCategory { all, font, paragraph, page }
 
-typedef ReaderTypographySliderBuilder =
-    Widget Function({
-      required String id,
-      required String label,
-      required double current,
-      required double min,
-      required double max,
-      required int divisions,
-      required String Function(double) format,
-      required ReaderPreferences Function(ReaderPreferences, double) apply,
-    });
+typedef ReaderTypographySliderBuilder = Widget Function({
+  required String id,
+  required String label,
+  required double current,
+  required double min,
+  required double max,
+  required int divisions,
+  required String Function(double) format,
+  required ReaderPreferences Function(ReaderPreferences, double) apply,
+});
 
 /// fqapp's typography limits and persistence with Wenku8 value controls.
 /// The host decorates individual controls, keeping their layout during preview.

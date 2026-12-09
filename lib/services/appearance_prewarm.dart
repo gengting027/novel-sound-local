@@ -44,7 +44,6 @@ Future<void> primeWithBudget(
   Duration budget, {
   AppThemeStyleStore? styleStore,
 }) async {
-  await primeAppearance(
-    styleStore: styleStore,
-  ).timeout(budget, onTimeout: () {});
+  await primeAppearance(styleStore: styleStore)
+      .timeout(budget, onTimeout: () {});
 }

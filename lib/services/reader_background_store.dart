@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:characters/characters.dart';
 import 'package:flutter/foundation.dart';
 
@@ -27,9 +28,8 @@ class ReaderBackgroundStore {
 
   Future<Directory> _createDirectory() async {
     final root = await _rootDirectoryProvider();
-    return Directory(
-      '${root.path}${Platform.pathSeparator}reader-backgrounds',
-    ).create(recursive: true);
+    return Directory('${root.path}${Platform.pathSeparator}reader-backgrounds')
+        .create(recursive: true);
   }
 
   /// Copies source bytes unchanged. The selected source path is never retained.

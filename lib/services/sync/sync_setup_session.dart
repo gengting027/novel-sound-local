@@ -23,8 +23,9 @@ abstract interface class SyncSetupSession {
   void close();
 }
 
-typedef SyncSetupFactory =
-    Future<SyncSetupSession> Function(Map<String, String>);
+typedef SyncSetupFactory = Future<SyncSetupSession> Function(
+  Map<String, String>,
+);
 
 Future<SyncSetupSession> openSyncSetup(Map<String, String> values) async {
   final session = _SetupSession(Map.of(values));
@@ -244,9 +245,8 @@ class _SetupSession implements SyncSetupSession {
           throw SyncFailure('新建目录失败（HTTP ${response.status}）');
         }
       } else {
-        await const AppMethodChannel(
-          'fqapp/sync_storage',
-        ).invokeMethod<void>('createFolder', {...config, 'endpoint': id});
+        await const AppMethodChannel('fqapp/sync_storage')
+            .invokeMethod<void>('createFolder', {...config, 'endpoint': id});
       }
     } else if (weiyun != null) {
       id =

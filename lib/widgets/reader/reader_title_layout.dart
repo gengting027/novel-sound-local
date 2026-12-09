@@ -27,8 +27,7 @@ List<int> _readerTitleCuts(String text, ReaderPreferences prefs) {
     final flag = prefs.style.text('titleSegFlag');
     String pattern;
     if (type == 4) {
-      pattern =
-          r'^[\t\s　]*第[\t\s　]*(?:[0-9０-９]+|[零〇一二两兩三四五六七八九十百千万萬亿億壹贰貳叁參肆伍陆陸柒捌玖拾佰仟]+)[\t\s　]*[章节節篇回集话話]';
+      pattern = r'^[\t\s　]*第[\t\s　]*(?:[0-9０-９]+|[零〇一二两兩三四五六七八九十百千万萬亿億壹贰貳叁參肆伍陆陸柒捌玖拾佰仟]+)[\t\s　]*[章节節篇回集话話]';
     } else if (type == 2) {
       final flags = flag
           .split(',')

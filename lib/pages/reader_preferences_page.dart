@@ -544,9 +544,8 @@ class _ReaderPreferencesPageState extends State<ReaderPreferencesPage>
               _sliderRow(
                 label: '字号',
                 // 官方滑条走档位表下标（每格一档），存盘仍是字号本身。
-                value: ReaderPreferences.fontSizeIndex(
-                  _value.fontSize,
-                ).toDouble(),
+                value: ReaderPreferences.fontSizeIndex(_value.fontSize)
+                    .toDouble(),
                 min: 0,
                 max: (ReaderPreferences.fontSizes.length - 1).toDouble(),
                 divisions: ReaderPreferences.fontSizes.length - 1,

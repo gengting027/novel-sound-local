@@ -2,15 +2,18 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'sync_document.dart';
 import 'sync_folder_name.dart';
 import 'sync_transport.dart';
 import 'weiyun_hash.dart';
 import '../platform_channel.dart';
+
 import 'package:flutter/services.dart';
 
-typedef SaveSyncCredentials =
-    Future<void> Function(Map<String, String> updates);
+typedef SaveSyncCredentials = Future<void> Function(
+  Map<String, String> updates,
+);
 SyncTransport createCloudSyncTransport(
   Map<String, String> config,
   SaveSyncCredentials save,
@@ -532,9 +535,9 @@ class AliSyncTransport implements SyncTransport {
       return;
     }
     final name = _folder(config);
-    final folders = (await entries(
-      'root',
-    )).where((e) => e['name'] == name).toList();
+    final folders = (await entries('root'))
+        .where((e) => e['name'] == name)
+        .toList();
     if (folders.length > 1) throw const SyncFailure('阿里存在重名同步目录');
     if (folders.isNotEmpty && folders.single['type'] != 'folder') {
       throw const SyncFailure('同名项目不是文件夹');
@@ -552,17 +555,18 @@ class AliSyncTransport implements SyncTransport {
   }
 
   @override
-  Future<List<String>> list() async => (await entries(directory))
-      .map((e) => e['name'])
-      .whereType<String>()
-      .where(syncSlotPattern.hasMatch)
-      .toList();
+  Future<List<String>> list() async =>
+      (await entries(directory))
+          .map((e) => e['name'])
+          .whereType<String>()
+          .where(syncSlotPattern.hasMatch)
+          .toList();
   @override
   Future<Uint8List?> read(String name) async {
     checkSlotName(name);
-    final files = (await entries(
-      directory,
-    )).where((e) => e['name'] == name).toList();
+    final files = (await entries(directory))
+        .where((e) => e['name'] == name)
+        .toList();
     if (files.isEmpty) return null;
     if (files.length > 1) throw const SyncFailure('阿里产生重名快照，已暂停同步');
     final url =
@@ -584,9 +588,9 @@ class AliSyncTransport implements SyncTransport {
         r.bytes.take(4096).toList(),
         allowMalformed: true,
       );
-      final code = RegExp(
-        r'<Code>([A-Za-z][A-Za-z0-9_.-]{0,63})</Code>',
-      ).firstMatch(diagnostic)?.group(1);
+      final code = RegExp(r'<Code>([A-Za-z][A-Za-z0-9_.-]{0,63})</Code>')
+          .firstMatch(diagnostic)
+          ?.group(1);
       throw SyncFailure(
         '阿里快照下载失败（HTTP ${r.status}${code == null ? '' : '，$code'}）',
       );
@@ -599,9 +603,9 @@ class AliSyncTransport implements SyncTransport {
     checkSlotName(name);
     // Overwrite only the inactive fixed slot. Never implement repeated sync by
     // trashing and recreating files: that would grow the user's recycle bin.
-    final prior = (await entries(
-      directory,
-    )).where((e) => e['name'] == name).toList();
+    final prior = (await entries(directory))
+        .where((e) => e['name'] == name)
+        .toList();
     if (prior.length > 1) throw const SyncFailure('阿里存在重名快照，已暂停同步');
     final created = await post('/adrive/v2/file/createWithFolders', {
       'drive_id': drive,
