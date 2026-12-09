@@ -95,12 +95,20 @@ android {
         }
     }
 
-    // BouncyCastle 是 `com.hierynomus:smbj` 的传递依赖，它的 Picnic 后量子签名
-    // 方案会附带三份查找表（lowmcL1/L3/L5.bin.properties），打进 APK 后压缩体积
-    // 约 1.19 MB —— 本项目只用 SMB3 同步所需的 AES-CCM/CMAC（bcprov），从不
-    // 实例化 Picnic，因此这些表是纯死重。`shrinkResources` 只处理 Android 资源，
-    // 管不到 jar 内的 Java 资源，必须在这里显式排除。
+    // 安装期解包原生库。**别删这个开关**：AGP 对 minSdk >= 23 默认把 .so 以
+    // 不压缩方式直接映射，APK 会因此变大 10.6 MiB（v1.0.208 实测 32.95 MiB，
+    // 打开后 19.9 MiB），下载与 sideload 成本全落在用户身上。它原本是为
+    // issue #466 的 bytevc2 转码器（需要 exec 磁盘上的真实文件）加的，转码器
+    // 已随联网栈一起删除，但「压缩存放」本身仍然是这个包想要的形态。
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+        // BouncyCastle 是 `com.hierynomus:smbj` 的传递依赖，它的 Picnic 后量子签名
+        // 方案会附带三份查找表（lowmcL1/L3/L5.bin.properties），打进 APK 后压缩体积
+        // 约 1.19 MB —— 本项目只用 SMB3 同步所需的 AES-CCM/CMAC（bcprov），从不
+        // 实例化 Picnic，因此这些表是纯死重。`shrinkResources` 只处理 Android 资源，
+        // 管不到 jar 内的 Java 资源，必须在这里显式排除。
         resources {
             excludes += "org/bouncycastle/pqc/**"
         }

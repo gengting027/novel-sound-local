@@ -325,8 +325,10 @@ Android 安装与功能验证默认使用 MuMu，连接和启动命令见[MuMu �
 1. **短剧转码器整链路**：`libbvc2transcode.so`（7.4 MB 未压缩 / 3.34 MB 压缩）、
    `Bytevc2TranscodePlugin.kt`、Dart 侧 `bytevc2_transcode.dart`、
    `third_party/bytevc2/` 与 CI 里的交叉编译 step；`lib/services/` 对 `bvc2` 的引用为 0。
-   随之删掉 `packaging.jniLibs.useLegacyPackaging`——它唯一的作用是让转码器在安装期
-   解包以便 `exec`，转码器没了这个需求也就不存在了。
+   `packaging.jniLibs.useLegacyPackaging` **保留**：它当初是为转码器的 `exec` 加的，
+   但顺带让 `.so` 压缩存放，实测关掉会让 APK 从 19.9 MiB 涨到 32.95 MiB
+   （AGP 对 minSdk ≥ 23 默认不压缩直接映射 .so，`libapp.so` 5.77 → 14.06 MB、
+   `libflutter.so` 5.15 → 10.82 MB，合计 +10.6 MiB）。转码器没了不等于这个开关该删。
 2. **BouncyCastle 的 Picnic 后量子签名查找表**：`com.hierynomus:smbj` 传递带入
    `bcprov`，附带 `org/bouncycastle/pqc/crypto/picnic/lowmcL{1,3,5}.bin.properties`
    共 1.19 MB。SMB3 同步只用 AES-CCM/CMAC，从不实例化 Picnic。
@@ -1089,8 +1091,8 @@ HTTP 401/403 仍按设备鉴权失败处理（预取不轮换），429/5xx、传
 **客户端已不带转码器**:随包的 `libbvc2transcode.so`(3.35 MB,占包体约 14%)与
 `lib/services/bytevc2_transcode.dart`、`Bytevc2TranscodePlugin.kt`、
 `third_party/bytevc2/` 已随联网播放栈一并删除,因此客户端不再声明 `transcode=1`,
-拿到的 `bytevc2` 档按 `CodecRejected` 处理。同时 `android/app/build.gradle.kts` 去掉了
-`packaging.jniLibs.useLegacyPackaging`,原生库回归安装期直接映射,安装占用随之下降。
+拿到的 `bytevc2` 档按 `CodecRejected` 处理。`packaging.jniLibs.useLegacyPackaging`
+仍然保留(理由见「包体构成与已摘除的死重」:关掉会让 APK 涨 10.6 MiB)。
 服务端的 `transcode=1` 分支仍保留,便于将来另做带转码器的分发渠道。
 
 gzip 解压读取全部成员并保持输出上限；空首成员不会再遮住后续正文。损坏、
