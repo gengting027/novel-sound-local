@@ -714,7 +714,6 @@ extension _ReaderPageBuild on _ReaderPageState {
                                         ),
                                   ),
                                 ),
-                              ),
                             ),
                           ),
                         ],
@@ -1044,7 +1043,6 @@ extension _ReaderPageBuild on _ReaderPageState {
                       onAutoTurn: _toggleAutoTurn,
                       autoTurnActive: _autoRead.isActive,
                       onReplace: _showTextReplacement,
-                      playback: null,
                       onListen: null,
                       onAi: _showAiPanel,
                       aiLabel: _currentAiView?.hasCache == true

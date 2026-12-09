@@ -290,7 +290,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
     // stream progress, or another chapter's bookkeeping must not clear the
     // reader layout: only a different final display does.
     if (_aiRevision == previousRevision && previousRevision != -1) {
-      _aiDeferredForListening = false;
       _scheduleJoinedAiRefresh();
       return;
     }
@@ -317,7 +316,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
     if (result.error != null) {
       _showMessage('本章替换失败，已显示原文：${result.error}');
     }
-    _aiDeferredForListening = false;
     _scheduleJoinedAiRefresh();
   }
 

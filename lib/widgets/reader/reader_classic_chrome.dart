@@ -9,8 +9,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../services/reader_preferences.dart';
 import '../../services/reader_menu_settings.dart';
-import 'reader_classic_listening_controls.dart';
-import 'reader_listen_capsule.dart';
 import 'reader_theme.dart';
 
 class ReaderClassicToolbar extends StatelessWidget {
@@ -151,7 +149,6 @@ class ReaderClassicControls extends StatefulWidget {
     required this.onSettings,
     required this.onAi,
     this.autoTurnActive = false,
-    this.playback,
     this.aiLabel = 'AI 校对',
     this.menuSettings = const ReaderMenuSettings(),
     this.onToolSelected,
@@ -173,7 +170,6 @@ class ReaderClassicControls extends StatefulWidget {
   final VoidCallback? onListen;
   final VoidCallback onSettings;
   final bool autoTurnActive;
-  final ReaderMenuPlayback? playback;
   final VoidCallback onAi;
   final String aiLabel;
   final ReaderMenuSettings menuSettings;
@@ -192,14 +188,6 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
   @override
   void didUpdateWidget(ReaderClassicControls oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.playback == null &&
-        widget.playback != null &&
-        _seek != null) {
-      _seek = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _bubble.hide();
-      });
-    }
     if (_seek != null &&
         (oldWidget.chapterIndex != widget.chapterIndex ||
             oldWidget.chapterCount != widget.chapterCount)) {
@@ -291,12 +279,7 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (widget.playback case final playback?)
-                              ReaderClassicListeningControls(
-                                preset: preset,
-                                playback: playback,
-                              )
-                            else if (widget.menuSettings.flag(
+                            if (widget.menuSettings.flag(
                               'readMenuShowChapterProgress',
                             ))
                               widget.progressControl ?? _chapterSeek(preset),
@@ -503,10 +486,7 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
                   tool.label,
                   _toolCallback(tool),
                   selected:
-                      tool == ReaderBottomTool.scroll &&
-                          widget.autoTurnActive ||
-                      tool == ReaderBottomTool.readAloud &&
-                          widget.playback != null,
+                      tool == ReaderBottomTool.scroll && widget.autoTurnActive,
                 ),
               for (
                 var empty = tools.skip(start).take(4).length;

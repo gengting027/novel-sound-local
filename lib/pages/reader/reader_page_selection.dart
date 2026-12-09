@@ -437,7 +437,8 @@ extension _ReaderPageSelection on _ReaderPageState {
       case ReaderParagraphAction.copy:
         await Clipboard.setData(ClipboardData(text: selectedText));
         if (mounted) _showMessage('已复制');
-      case ReaderParagraphAction.listen:/n        return;
+      case ReaderParagraphAction.listen:
+        return;
       case ReaderParagraphAction.ideas:
         final paraIndex = layout.blockAtOffset(selection.start)?.paraIndex;
         if (paraIndex == null) return;
