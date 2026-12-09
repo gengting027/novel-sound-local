@@ -67,6 +67,7 @@ import '../widgets/wenku/wenku_reveal.dart';
 import '../widgets/wenku/wenku_segments.dart';
 import 'cached_book_reader.dart';
 import 'library_cached_view.dart';
+import 'webdav_books_page.dart';
 import 'detail_page.dart';
 import 'reader_page.dart';
 import 'search_page.dart';
@@ -95,6 +96,7 @@ bool _isVideoKind(String kind) => kind == 'video' || kind == 'manju';
 /// （design §1.3 #10），菜单不再承载 switchGrid/switchDouble/switchList。
 enum _MenuAction {
   importBook('导入图书', CupertinoIcons.arrow_down_doc),
+  webdavBook('从网盘下载', CupertinoIcons.cloud_download),
   cachedBooks('离线缓存', CupertinoIcons.tray_arrow_down),
   clearHistory('清空历史', CupertinoIcons.trash);
 

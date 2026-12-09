@@ -45,7 +45,10 @@ import 'detail_page.dart';
 /// 统计：沿用 Wenku8 Flutter 的档案页骨架与图表语汇，数据来自 fqapp 本机
 /// 阅读历史与阅读时长。
 class ReadingStatisticsPage extends StatefulWidget {
-  const ReadingStatisticsPage({super.key});
+  const ReadingStatisticsPage({super.key, this.asTab = false});
+
+  /// 作为一级 tab 常驻时，列表底部要给悬浮 dock 留出空间。
+  final bool asTab;
 
   @override
   State<ReadingStatisticsPage> createState() => _ReadingStatisticsPageState();
@@ -167,7 +170,11 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
           ? _classicBody(context, today)
           : ListView(
               key: const ValueKey('reading-statistics-list'),
-              padding: featurePadding(context),
+              padding: featurePadding(context).copyWith(
+                bottom:
+                    featurePadding(context).bottom +
+                    (widget.asTab ? DockLayout.scrollPaddingOf(context) : 0),
+              ),
               children: [
                 MineSummary(stats: _stats, today: today),
                 const SizedBox(height: 30),
@@ -199,7 +206,9 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
       key: const ValueKey('reading-statistics-list'),
       padding: EdgeInsets.only(
         top: gutter.top + kToolbarHeight + 8,
-        bottom: gutter.bottom + 24,
+        bottom:
+            gutter.bottom +
+            (widget.asTab ? DockLayout.scrollPaddingOf(context) : 24),
       ),
       children: [
         ClassicMineSummary(stats: _stats, today: today),

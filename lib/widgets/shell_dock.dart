@@ -19,33 +19,28 @@ class ShellDock extends StatelessWidget {
     required this.overVideo,
     required this.staticMaterial,
     this.animating = false,
-    this.showDrama = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// 短剧推荐频道背后是全屏视频流：dock 按深色外观绘制。
+  /// 全屏内容（如阅读器）背后：dock 按深色外观绘制。
   final bool overVideo;
 
-  /// 背后每帧都在变（视频流）或是 OLED 纯黑画布时，不跑实时折射/模糊，
+  /// 背后每帧都在变或是 OLED 纯黑画布时，不跑实时折射/模糊，
   /// 改用上游轻量模式的同色底板。
   final bool staticMaterial;
 
   final bool animating;
-  final bool showDrama;
-
-  int get _displayIndex =>
-      !showDrama && selectedIndex > 0 ? selectedIndex - 1 : selectedIndex;
-
-  void _selectDisplayIndex(int index) =>
-      onSelected(!showDrama && index > 0 ? index + 1 : index);
 
   static const _items = [
-    GlassDockItem(CupertinoIcons.house, '首页'),
-    GlassDockItem(CupertinoIcons.play, '短剧', symbol: ArchiveSymbol.play),
     GlassDockItem(CupertinoIcons.book, '书架', symbol: ArchiveSymbol.shelf),
-    GlassDockItem(CupertinoIcons.person_crop_circle, '我的'),
+    GlassDockItem(CupertinoIcons.chart_bar, '统计'),
+    GlassDockItem(
+      CupertinoIcons.person_crop_circle,
+      '我的',
+      symbol: ArchiveSymbol.profile,
+    ),
   ];
 
   static const _lightweight = PerformancePreferences(
@@ -75,18 +70,16 @@ class ShellDock extends StatelessWidget {
     final tokens = AppStyleTokens.of(context);
     if (tokens.isMinimal) {
       return MinimalShellDock(
-        selectedIndex: _displayIndex,
-        onSelected: _selectDisplayIndex,
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
         overVideo: overVideo,
-        showDrama: showDrama,
       );
     }
     if (tokens.isClassic) {
       return ClassicShellDock(
-        selectedIndex: _displayIndex,
-        onSelected: _selectDisplayIndex,
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
         overVideo: overVideo,
-        showDrama: showDrama,
       );
     }
     Widget dock = WenkuScope(
@@ -180,14 +173,11 @@ class ShellDock extends StatelessWidget {
               ),
               child: GlassDock(
                 key: const ValueKey('liquid-dock'),
-                selectedIndex: _displayIndex,
+                selectedIndex: selectedIndex,
                 reduceMotion: eink,
-                onSelected: _selectDisplayIndex,
-                onReselected: _selectDisplayIndex,
-                items: [
-                  for (final (index, item) in _items.indexed)
-                    if (showDrama || index != 1) item,
-                ],
+                onSelected: onSelected,
+                onReselected: onSelected,
+                items: _items,
               ),
             ),
           ),

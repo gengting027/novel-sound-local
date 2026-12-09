@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../pages/search_page.dart';
 import '../services/desktop_platform.dart';
-import 'desktop_app_frame.dart' show desktopTab;
 import 'desktop_shell_scope.dart';
 import 'home/home_design.dart';
 
@@ -32,25 +30,6 @@ class DesktopWindowBar extends StatefulWidget {
 }
 
 class _DesktopWindowBarState extends State<DesktopWindowBar> {
-  final _searchCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  void _submitSearch(BuildContext context, String raw) {
-    final query = raw.trim();
-    FocusManager.instance.primaryFocus?.unfocus();
-    DesktopPlatform.navigatorKey.currentState?.push(
-      SearchRoute.open<void>(
-        context,
-        builder: (_) => SearchPage(initialQuery: query.isEmpty ? null : query),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
@@ -67,7 +46,6 @@ class _DesktopWindowBarState extends State<DesktopWindowBar> {
     final mutedColor =
         reader?.muted ?? (cleanPlayer != null ? Colors.white70 : palette.muted);
     final eink = reader?.isEink ?? (cleanPlayer != null ? false : palette.eink);
-    final accent = palette.eink ? palette.ink : HomePalette.accent;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.25,
       child: Container(
@@ -109,130 +87,21 @@ class _DesktopWindowBarState extends State<DesktopWindowBar> {
                 ),
               ],
               const SizedBox(width: 10),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onPanStart: (_) =>
-                      unawaited(DesktopPlatform.instance.startWindowDragging()),
-                  onDoubleTap: () => unawaited(
-                    DesktopPlatform.instance.toggleMaximizeWindow(),
-                  ),
-                  child: SizedBox(
-                    height: DesktopWindowBar.height,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: Text(
-                          reader.title.trim().isNotEmpty ? reader.title : '什锦铺',
-                          key: const Key('desktop-reader-title'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                            color: inkColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (reader.canToggleMiniWindow &&
-                  reader.onToggleMiniWindow != null) ...[
-                const SizedBox(width: 4),
-                _TitleBarIconButton(
-                  key: const Key('desktop-reader-mini-window-toggle'),
-                  tooltip: '迷你窗阅读 (Ctrl+M)',
-                  icon: LucideIcons.picture_in_picture_2,
-                  color: mutedColor,
-                  hoverColor: hoverColor,
-                  eink: eink,
-                  onTap: reader.onToggleMiniWindow!,
-                ),
-              ],
-              if (reader.canToggleFullscreen) ...[
-                const SizedBox(width: 4),
-                _TitleBarIconButton(
-                  key: const Key('desktop-reader-fullscreen-toggle'),
-                  tooltip: '全屏阅读 (F11)',
-                  icon: LucideIcons.maximize_2,
-                  color: mutedColor,
-                  hoverColor: hoverColor,
-                  eink: eink,
-                  onTap: () =>
-                      unawaited(DesktopPlatform.instance.setFullscreen(true)),
-                ),
-              ],
-              const SizedBox(width: 8),
-            ] else if (cleanPlayer != null) ...[
-              const SizedBox(width: 10),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onPanStart: (_) =>
-                      unawaited(DesktopPlatform.instance.startWindowDragging()),
-                  onDoubleTap: () => unawaited(
-                    DesktopPlatform.instance.toggleMaximizeWindow(),
-                  ),
-                  child: SizedBox(
-                    height: DesktopWindowBar.height,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: Text(
-                          cleanPlayer.title.trim().isNotEmpty
-                              ? cleanPlayer.title
-                              : '什锦铺',
-                          key: const Key('desktop-player-clean-title'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 13,
-                            color: mutedColor,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
+              const Spacer(),
             ] else ...[
-              ListenableBuilder(
-                listenable: Listenable.merge([
-                  desktopTab,
-                  DesktopShellState.onSearchPage,
-                  DesktopShellState.onSettingsPage,
-                  DesktopShellState.windowsAuxiliaryRoute,
-                ]),
-                builder: (context, _) {
-                  final floatingHongguo =
-                      isWindowsDesktop &&
-                      desktopTab.value == 1 &&
-                      !DesktopShellState.onSearchPage.value &&
-                      !DesktopShellState.onSettingsPage.value &&
-                      !DesktopShellState.windowsAuxiliaryRoute.value;
-                  if (!widget.canToggleSidebar || floatingHongguo) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: _TitleBarIconButton(
-                      key: const Key('desktop-sidebar-toggle'),
-                      tooltip: widget.sidebarExpanded ? '收起导航栏' : '展开导航栏',
-                      icon: LucideIcons.panel_left,
-                      color: palette.ink,
-                      hoverColor: hoverColor,
-                      eink: eink,
-                      onTap: DesktopShellState.toggleSidebar,
-                    ),
-                  );
-                },
-              ),
+              if (widget.canToggleSidebar)
+                Padding(
+                  padding: const EdgeInsets.only(left: 2),
+                  child: _TitleBarIconButton(
+                    key: const Key('desktop-sidebar-toggle'),
+                    tooltip: widget.sidebarExpanded ? '收起导航栏' : '展开导航栏',
+                    icon: LucideIcons.panel_left,
+                    color: palette.ink,
+                    hoverColor: hoverColor,
+                    eink: eink,
+                    onTap: DesktopShellState.toggleSidebar,
+                  ),
+                ),
               const SizedBox(width: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(5),
@@ -254,103 +123,7 @@ class _DesktopWindowBarState extends State<DesktopWindowBar> {
                   color: palette.ink,
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onPanStart: (_) =>
-                      unawaited(DesktopPlatform.instance.startWindowDragging()),
-                  onDoubleTap: () => unawaited(
-                    DesktopPlatform.instance.toggleMaximizeWindow(),
-                  ),
-                  child: SizedBox(
-                    height: DesktopWindowBar.height,
-                    child: ValueListenableBuilder<int>(
-                      valueListenable: desktopTab,
-                      builder: (context, tab, _) =>
-                          ValueListenableBuilder<bool>(
-                            valueListenable: DesktopShellState.onSearchPage,
-                            builder: (context, inSearch, _) {
-                              if (tab == 1 || inSearch) {
-                                return const SizedBox.expand();
-                              }
-                              return Align(
-                                alignment: Alignment.center,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 400,
-                                  ),
-                                  child: SizedBox(
-                                    height: 30,
-                                    child: TextField(
-                                      key: const Key('desktop-search'),
-                                      controller: _searchCtrl,
-                                      onSubmitted: (v) =>
-                                          _submitSearch(context, v),
-                                      textInputAction: TextInputAction.search,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: palette.ink,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: '搜索书名、作者或作品 ID',
-                                        hintStyle: TextStyle(
-                                          fontSize: 12.5,
-                                          color: palette.muted,
-                                        ),
-                                        isDense: true,
-                                        filled: true,
-                                        fillColor: palette.surface,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                            ),
-                                        prefixIcon: Icon(
-                                          LucideIcons.search,
-                                          size: 14,
-                                          color: palette.muted,
-                                        ),
-                                        prefixIconConstraints:
-                                            const BoxConstraints.tightFor(
-                                              width: 32,
-                                              height: 30,
-                                            ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: palette.line,
-                                          ),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: accent,
-                                            width: 1.2,
-                                          ),
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          borderSide: BorderSide(
-                                            color: palette.line,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                    ),
-                  ),
-                ),
-              ),
+              const Spacer(),
               const SizedBox(width: 12),
             ],
             _WindowCaptionButtons(

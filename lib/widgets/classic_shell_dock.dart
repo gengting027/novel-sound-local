@@ -18,17 +18,15 @@ class ClassicShellDock extends StatefulWidget {
     required this.onSelected,
     required this.overVideo,
     this.animating = false,
-    this.showDrama = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// 短剧 tab 背后是全屏视频流：dock 按深色外观绘制并跳过实时模糊。
+  /// 全屏内容（如阅读器）背后：dock 按深色外观绘制并跳过实时模糊。
   final bool overVideo;
 
   final bool animating;
-  final bool showDrama;
 
   @override
   State<ClassicShellDock> createState() => _ClassicShellDockState();
@@ -74,20 +72,16 @@ class _ClassicShellDockState extends State<ClassicShellDock> {
   static const _maxSpringStep = 1 / 30;
 
   /// 单项理想宽度与 dock 总宽上限：手机上内容区自然宽度就是
-  /// 4 × 90 + 8 = 368；平板 / 桌面封顶后居中，不再整行拉伸（对齐
+  /// 3 × 90 + 8 = 278；平板 / 桌面封顶后居中，不再整行拉伸（对齐
   /// GlassDock 的固定宽度策略）。窄屏自适应收缩。
   static const _itemIdealWidth = 90.0;
-  static const _dockMaxWidth = _itemIdealWidth * 4 + _innerInset * 2;
+  static const _dockMaxWidth = _itemIdealWidth * 3 + _innerInset * 2;
 
-  static const _allItems = [
-    (LucideIcons.house, '首页'),
-    (LucideIcons.clapperboard, '短剧'),
+  static const _items = [
     (LucideIcons.library_big, '书架'),
+    (LucideIcons.chart_bar, '统计'),
     (LucideIcons.circle_user_round, '我的'),
   ];
-
-  List<(IconData, String)> get _items =>
-      widget.showDrama ? _allItems : [_allItems[0], _allItems[2], _allItems[3]];
 
   /// 背景块的连续项序号（欠阻尼弹簧驱动，松手回弹带过冲）。
   final ValueNotifier<double> _selection = ValueNotifier(0);
@@ -439,9 +433,7 @@ class _ClassicShellDockState extends State<ClassicShellDock> {
                 child: ClipRSuperellipse(
                   borderRadius: borderRadius,
                   child:
-                      eink ||
-                          (widget.showDrama && widget.selectedIndex == 1) ||
-                          oled
+                      eink || oled
                       ? bar
                       : BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),

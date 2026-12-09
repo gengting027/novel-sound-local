@@ -7,6 +7,7 @@ import '../services/sync/sync_setup_session.dart';
 import '../services/sync/sync_transport.dart';
 import '../widgets/settings/settings_widgets.dart';
 import 'sync_setup_page.dart';
+import 'webdav_books_page.dart';
 
 class MultiDeviceSyncPage extends StatefulWidget {
   const MultiDeviceSyncPage({
@@ -235,6 +236,23 @@ class _MultiDeviceSyncPageState extends State<MultiDeviceSyncPage> {
                 ],
               ),
               if (configured && !needsReview) ...[
+                const SizedBox(height: 16),
+                SettingsGroupCard(
+                  children: [
+                    SettingsRow(
+                      title: 'WebDAV 小说',
+                      icon: LucideIcons.book_open,
+                      iconTile: true,
+                      subtitle: '浏览网盘目录，把 TXT / EPUB 下载到书架',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const WebDavBooksPage(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 16),
                 SettingsGroupCard(
                   children: [

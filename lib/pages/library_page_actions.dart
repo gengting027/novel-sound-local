@@ -186,6 +186,12 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     switch (action) {
       case _MenuAction.importBook:
         await _importLocalBook();
+      case _MenuAction.webdavBook:
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const WebDavBooksPage()),
+        );
+        if (mounted) _load();
       case _MenuAction.cachedBooks:
         _openCachedBooks();
       case _MenuAction.clearHistory:

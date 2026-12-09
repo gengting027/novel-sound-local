@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../pages/settings_page.dart';
 import '../services/desktop_platform.dart';
-import '../services/drama_feature_preferences.dart';
 import 'desktop_shell_scope.dart';
 import 'desktop_window_bar.dart';
 import 'home/home_design.dart';
@@ -15,9 +14,8 @@ class DesktopAppFrame extends StatefulWidget {
   final Widget child;
 
   static const _destinations = <({IconData icon, String label})>[
-    (icon: LucideIcons.house, label: '首页'),
-    (icon: LucideIcons.clapperboard, label: '短剧'),
     (icon: LucideIcons.library_big, label: '书架'),
+    (icon: LucideIcons.chart_bar, label: '统计'),
     (icon: LucideIcons.circle_user_round, label: '我的'),
   ];
 
@@ -32,7 +30,6 @@ class _DesktopAppFrameState extends State<DesktopAppFrame> {
   final _childKey = GlobalKey();
 
   void _select(int index) {
-    if (index == 1 && !DramaFeaturePreferences.instance.enabled.value) return;
     DesktopPlatform.navigatorKey.currentState?.popUntil(
       (route) => route.isFirst,
     );
@@ -195,126 +192,59 @@ class _DesktopNavPane extends StatelessWidget {
     final width = expanded ? 200.0 : 68.0;
     return ValueListenableBuilder<int>(
       valueListenable: desktopTab,
-      builder: (context, selected, _) {
-        return ListenableBuilder(
-          listenable: Listenable.merge([
-            DesktopShellState.onSearchPage,
-            DesktopShellState.onSettingsPage,
-            DesktopShellState.windowsAuxiliaryRoute,
-          ]),
-          builder: (context, _) {
-            final floating =
-                isWindowsDesktop &&
-                selected == 1 &&
-                !DesktopShellState.onSearchPage.value &&
-                !DesktopShellState.onSettingsPage.value &&
-                !DesktopShellState.windowsAuxiliaryRoute.value;
-            return LayoutBuilder(
-              builder: (context, paneConstraints) => AnimatedContainer(
-                duration: palette.eink
-                    ? Duration.zero
-                    : const Duration(milliseconds: 160),
-                curve: Curves.easeOutCubic,
-                width: floating ? 68 : width,
-                height: floating
-                    ? 360
-                    : isWindowsDesktop
-                    ? paneConstraints.maxHeight
-                    : null,
-                margin: floating
-                    ? const EdgeInsets.symmetric(horizontal: 10)
-                    : EdgeInsets.zero,
-                decoration: BoxDecoration(
-                  color: palette.canvas,
-                  borderRadius: BorderRadius.circular(floating ? 24 : 0),
-                  border: floating ? Border.all(color: palette.line) : null,
-                  boxShadow: floating
-                      ? const [
-                          BoxShadow(color: Color(0x12000000), blurRadius: 16),
-                        ]
-                      : null,
-                ),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final visualExpanded =
-                        expanded && constraints.maxWidth >= 140;
-                    return ValueListenableBuilder<int>(
-                      valueListenable: desktopTab,
-                      builder: (context, selectedIndex, _) =>
-                          ValueListenableBuilder<bool>(
-                            valueListenable: DesktopShellState.onSettingsPage,
-                            builder: (context, inSettings, _) =>
-                                ValueListenableBuilder<bool>(
-                                  valueListenable:
-                                      DramaFeaturePreferences.instance.enabled,
-                                  builder: (context, showDrama, _) => Column(
-                                    children: [
-                                      const SizedBox(height: 6),
-                                      Expanded(
-                                        child: SingleChildScrollView(
-                                          padding: const EdgeInsets.only(
-                                            bottom: 8,
-                                          ),
-                                          child: Column(
-                                            children: [
-                                              for (
-                                                var i = 0;
-                                                i <
-                                                    DesktopAppFrame
-                                                        ._destinations
-                                                        .length;
-                                                i++
-                                              )
-                                                if (showDrama || i != 1)
-                                                  _FluentNavItem(
-                                                    key: ValueKey(
-                                                      'desktop-nav-tab-$i',
-                                                    ),
-                                                    icon: DesktopAppFrame
-                                                        ._destinations[i]
-                                                        .icon,
-                                                    label: DesktopAppFrame
-                                                        ._destinations[i]
-                                                        .label,
-                                                    selected:
-                                                        !inSettings &&
-                                                        selectedIndex == i,
-                                                    expanded: visualExpanded,
-                                                    palette: palette,
-                                                    onTap: () => onSelectTab(i),
-                                                  ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        child: Divider(
-                                          height: 1,
-                                          thickness: 1,
-                                          color: palette.line,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      _FluentNavItem(
-                                        key: const Key('desktop-settings'),
-                                        icon: LucideIcons.settings,
-                                        label: '设置',
-                                        selected: inSettings,
-                                        expanded: visualExpanded,
-                                        palette: palette,
-                                        onTap: onOpenSettings,
-                                      ),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  ),
-                                ),
-                          ),
-                    );
-                  },
-                ),
+      builder: (context, selectedIndex, _) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: DesktopShellState.onSettingsPage,
+          builder: (context, inSettings, _) {
+            return AnimatedContainer(
+              duration: palette.eink
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
+              width: width,
+              decoration: BoxDecoration(color: palette.canvas),
+              child: Column(
+                children: [
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        children: [
+                          for (
+                            var i = 0;
+                            i < DesktopAppFrame._destinations.length;
+                            i++
+                          )
+                            _FluentNavItem(
+                              key: ValueKey('desktop-nav-tab-$i'),
+                              icon: DesktopAppFrame._destinations[i].icon,
+                              label: DesktopAppFrame._destinations[i].label,
+                              selected: !inSettings && selectedIndex == i,
+                              expanded: expanded,
+                              palette: palette,
+                              onTap: () => onSelectTab(i),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Divider(height: 1, thickness: 1, color: palette.line),
+                  ),
+                  const SizedBox(height: 6),
+                  _FluentNavItem(
+                    key: const Key('desktop-settings'),
+                    icon: LucideIcons.settings,
+                    label: '设置',
+                    selected: inSettings,
+                    expanded: expanded,
+                    palette: palette,
+                    onTap: onOpenSettings,
+                  ),
+                  const SizedBox(height: 10),
+                ],
               ),
             );
           },

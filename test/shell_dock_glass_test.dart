@@ -40,7 +40,7 @@ void main() {
 
   for (final style in AppThemeStyle.values) {
     testWidgets(
-      'hidden drama keeps the library and profile destinations in $style',
+      'dock exposes library, statistics and profile destinations in $style',
       (tester) async {
         var selected = -1;
         await tester.pumpWidget(
@@ -48,21 +48,23 @@ void main() {
             theme: AppTheme.createTheme(Brightness.light, style: style),
             home: Scaffold(
               bottomNavigationBar: ShellDock(
-                selectedIndex: 2,
+                selectedIndex: 0,
                 onSelected: (index) => selected = index,
                 overVideo: false,
                 staticMaterial: false,
-                showDrama: false,
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text('首页'), findsNothing);
         expect(find.text('短剧'), findsNothing);
         await tester.tap(find.text('书架'));
-        expect(selected, 2);
+        expect(selected, 0);
+        await tester.tap(find.text('统计'));
+        expect(selected, 1);
         await tester.tap(find.text('我的'));
-        expect(selected, 3);
+        expect(selected, 2);
       },
     );
   }
@@ -78,12 +80,11 @@ void main() {
         ),
         home: Scaffold(
           bottomNavigationBar: ShellDock(
-            selectedIndex: 2,
+            selectedIndex: 0,
             onSelected: (_) {},
             overVideo: false,
             staticMaterial: false,
             animating: true,
-            showDrama: false,
           ),
         ),
       ),

@@ -50,7 +50,11 @@ import 'ai_reading/settings/ai_settings_page.dart';
 
 /// Application settings share one category inventory across both layouts.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.embedded = false});
+
+  /// 作为「我的」一级 tab 常驻时为 true：不接管桌面壳层的设置态，
+  /// 也不因为退出页面而切走壳层状态。
+  final bool embedded;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -71,7 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     DramaFeaturePreferences.instance.enabled.addListener(_onDramaChanged);
-    if (isWindowsDesktop) DesktopShellState.enterSettings();
+    if (isWindowsDesktop && !widget.embedded) DesktopShellState.enterSettings();
   }
 
   void _onDramaChanged() {
@@ -81,7 +85,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void dispose() {
     DramaFeaturePreferences.instance.enabled.removeListener(_onDramaChanged);
-    if (isWindowsDesktop) DesktopShellState.exitSettings();
+    if (isWindowsDesktop && !widget.embedded) DesktopShellState.exitSettings();
     _search.dispose();
     super.dispose();
   }

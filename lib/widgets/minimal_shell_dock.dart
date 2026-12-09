@@ -11,25 +11,19 @@ class MinimalShellDock extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.overVideo,
-    this.showDrama = true,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final bool overVideo;
-  final bool showDrama;
 
   static const _barHeight = 56.0;
 
-  static const _allItems = [
-    (LucideIcons.house, '首页'),
-    (LucideIcons.clapperboard, '短剧'),
+  static const _items = [
     (LucideIcons.library_big, '书架'),
+    (LucideIcons.chart_bar, '统计'),
     (LucideIcons.circle_user_round, '我的'),
   ];
-
-  List<(IconData, String)> get _items =>
-      showDrama ? _allItems : [_allItems[0], _allItems[2], _allItems[3]];
 
   @override
   Widget build(BuildContext context) {

@@ -21,7 +21,10 @@ const _maxBookFileBytes = 32 * 1024 * 1024;
 const _maxExpandedEpubBytes = 64 * 1024 * 1024;
 const _maxEpubEntries = 4000;
 const _maxImportedChapters = 20000;
-const _bookIdPattern = r'^local_[0-9]+_[a-f0-9]+$';
+/// 本地导入书（`local_<时间戳>_<随机>`）与 WebDAV 下载书
+/// （`webdav_<内容哈希前32位>`）共用同一套目录布局；后者靠内容哈希让同一份
+/// 文件在不同设备上得到相同 ID。
+const _bookIdPattern = r'^(?:local_[0-9]+_[a-f0-9]+|webdav_[a-f0-9]{32})$';
 
 // Cover storage mirrors Legado: the artwork is read with a byte cap, sniffed by
 // magic number instead of trusting the declared media type, shrunk to
@@ -214,6 +217,7 @@ class ImportedBookStore {
     required Uint8List bytes,
     String? decodedText,
     int? sourceByteLength,
+    String? id,
   }) async {
     if (bytes.isEmpty && decodedText == null) {
       throw const FormatException('文件内容为空');
@@ -265,9 +269,13 @@ class ImportedBookStore {
       ],
     );
     final root = await _root();
-    final id = _newId();
-    final staging = Directory('${root.path}${Platform.pathSeparator}.$id.tmp');
-    final target = Directory('${root.path}${Platform.pathSeparator}$id');
+    final bookId = id ?? _newId();
+    final staging = Directory(
+      '${root.path}${Platform.pathSeparator}.$bookId.tmp',
+    );
+    final target = Directory(
+      '${root.path}${Platform.pathSeparator}$bookId',
+    );
     await staging.create();
     try {
       final chapters = <Chapter>[];
@@ -280,7 +288,7 @@ class ImportedBookStore {
         files.add(name);
         chapters.add(
           Chapter(
-            itemId: '$id:chapter:$index',
+            itemId: '$bookId:chapter:$index',
             title: source.title,
             volumeName: '',
           ),
@@ -301,7 +309,7 @@ class ImportedBookStore {
         );
         await source.writeAsBytes(bytes, flush: true);
         await ReaderEpubDocumentStore.instance.prepareSource(
-          bookId: id,
+          bookId: bookId,
           source: source,
           title: parsed.title,
           chapters: [
@@ -316,7 +324,7 @@ class ImportedBookStore {
         );
       }
       final book = ImportedBook._(
-        id: id,
+        id: bookId,
         title: parsed.title,
         author: parsed.author,
         format: parsed.format,
@@ -335,7 +343,7 @@ class ImportedBookStore {
       );
       await staging.rename(target.path);
       // A re-import can reuse an id; never let that read a stale catalogue.
-      _chapterManifests.remove(id);
+      _chapterManifests.remove(bookId);
       return book;
     } catch (_) {
       if (await staging.exists()) await staging.delete(recursive: true);

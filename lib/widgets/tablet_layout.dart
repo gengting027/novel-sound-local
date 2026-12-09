@@ -39,22 +39,19 @@ class TabletNavigation extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onSelected,
-    required this.showDrama,
   });
 
   final int selected;
   final ValueChanged<int> onSelected;
-  final bool showDrama;
 
   @override
   Widget build(BuildContext context) {
     const destinations = [
-      (Icons.home_outlined, Icons.home, '首页'),
-      (Icons.movie_outlined, Icons.movie, '短剧'),
       (Icons.local_library, Icons.local_library, '书架'),
+      (Icons.insert_chart_outlined, Icons.insert_chart, '统计'),
       (Icons.person_outline, Icons.person, '我的'),
     ];
-    final indexes = [0, if (showDrama) 1, 2, 3];
+    final indexes = [0, 1, 2];
     return SafeArea(
       right: false,
       child: NavigationRail(
