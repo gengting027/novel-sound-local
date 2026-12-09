@@ -289,17 +289,6 @@ class _CountingReaderStore extends MemoryReaderStore {
   }
 }
 
-/// A `ChapterCacheStore` whose catalogue summary is already in memory, so the
-/// page's scan completes inside the widget test's fake-async zone.
-class _SummaryCache extends ChapterCacheStore {
-  _SummaryCache(this.summaries);
-
-  final List<CachedBookSummary> summaries;
-
-  @override
-  Future<List<CachedBookSummary>> books() async => summaries;
-}
-
 MediaItem _item(
   String id, {
   String? title,

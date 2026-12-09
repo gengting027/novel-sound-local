@@ -3,21 +3,17 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fqapp/models/media_item.dart';
-import 'package:fqapp/pages/library_page.dart';
 import 'package:fqapp/services/app_style_tokens.dart';
 import 'package:fqapp/services/classic_shelf_layout.dart';
 import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/services/shelf_group_store.dart';
 import 'package:fqapp/services/shelf_store.dart';
 import 'package:fqapp/services/shelf_view_store.dart';
-import 'package:fqapp/widgets/bookshelf_card.dart';
 import 'package:fqapp/widgets/search/search_media_tile.dart';
 import 'package:fqapp/widgets/shelf/book_collection_tiles.dart';
 import 'package:fqapp/widgets/shelf/shelf_collection_view.dart';
-import 'package:fqapp/widgets/shelf/shelf_design.dart';
 import 'package:fqapp/widgets/shelf/shelf_cover_image.dart';
 import 'package:fqapp/widgets/wenku/book_collection_layout.dart';
 import 'package:fqapp/widgets/wenku/wenku_archive.dart';
@@ -222,8 +218,6 @@ void main() {
       ShelfViewStore.instance.resetForTest();
     });
 
-    for (final mode in BookCollectionMode.values) {
-    }
   });
 }
 

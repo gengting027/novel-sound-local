@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Tristate;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -10,14 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'package:fqapp/models/media_item.dart';
-import 'package:fqapp/models/shelf_categories.dart';
 import 'package:fqapp/models/shelf_view_state.dart';
-import 'package:fqapp/pages/detail_page.dart';
 import 'package:fqapp/pages/library_page.dart';
-import 'package:fqapp/pages/reader_page.dart';
 import 'package:fqapp/services/app_style_tokens.dart';
 import 'package:fqapp/services/book_open_preferences.dart';
-import 'package:fqapp/services/chapter_cache_store.dart';
 import 'package:fqapp/services/classic_shelf_layout.dart';
 import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/services/shelf_group_store.dart';
@@ -26,7 +21,6 @@ import 'package:fqapp/services/shelf_view_store.dart';
 import 'package:fqapp/widgets/bookshelf_card.dart';
 import 'package:fqapp/widgets/tab_swipe_area.dart';
 import 'package:fqapp/widgets/home/home_chip.dart';
-import 'package:fqapp/widgets/home/home_design.dart';
 import 'package:fqapp/widgets/shelf/shelf_collection_view.dart';
 import 'package:fqapp/widgets/shelf/shelf_design.dart';
 import 'package:fqapp/widgets/wenku/archive_shelf.dart';
@@ -841,7 +835,7 @@ Widget _app(
   bool disableAnimations = true,
 }) => ValueListenableBuilder<AppStyleTokens>(
   valueListenable: style,
-  child: page ?? LibraryPage(cacheStore: MemoryChapterCache()),
+  child: page ?? const LibraryPage(),
   builder: (context, tokens, child) => MaterialApp(
     themeAnimationDuration: Duration.zero,
     theme: ThemeData(extensions: [tokens]),
@@ -866,23 +860,6 @@ MediaItem _item() => MediaItem(
   ep: '20',
   kind: 'book',
 );
-
-/// 多本书用：宫格要能真滚起来才能触发收起。
-MediaItem _bookAt(int index) => MediaItem(
-  id: '$index',
-  title: '测试书籍$index',
-  cover: '',
-  author: '作者$index',
-  badge: '',
-  ep: '20',
-  kind: 'book',
-);
-
-class _PushObserver extends NavigatorObserver {
-  int pushes = 0;
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => pushes++;
-}
 
 class _SlowFirstWrite extends InMemorySharedPreferencesStore {
   _SlowFirstWrite() : super.withData({});
