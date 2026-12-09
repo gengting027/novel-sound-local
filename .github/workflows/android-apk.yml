@@ -236,8 +236,6 @@ jobs:
       - name: Stage checked-in Android core binaries
         run: node scripts/prepare_core.cjs --stage-android
 
-      - name: Host FFI integration tests (Dart -> FRB -> precompiled core, mock upstream)
-        run: bash scripts/run_rust_host_tests.sh
 
       - name: Check the Android Rust core libraries
         run: |

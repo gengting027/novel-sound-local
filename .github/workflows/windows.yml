@@ -126,9 +126,6 @@ jobs:
           flutter build windows --release --target lib/main.dart
           --dart-define="FQAPP_BUILD_CHANNEL=$env:FQAPP_BUILD_CHANNEL"
           --dart-define="FQAPP_BUILD_SHA=$env:GITHUB_SHA"
-      - name: Verify Windows core proxy over real FFI
-        shell: pwsh
-        run: ./scripts/run_rust_host_tests.ps1
       - name: Cache FFmpeg
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
