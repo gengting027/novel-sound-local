@@ -147,19 +147,19 @@ class _WebDavBooksPageState extends State<WebDavBooksPage> {
     try {
       final item = await CloudBookDownloader(client: client).download(entry);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已加入书架：${item.title}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('已加入书架：${item.title}')));
     } on WebDavBookException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } on FormatException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
     } finally {
       if (mounted) setState(() => _downloading.remove(entry.path));
     }
@@ -312,9 +312,7 @@ class _WebDavBooksPageState extends State<WebDavBooksPage> {
                     ? LucideIcons.book_open
                     : LucideIcons.file_text,
                 size: 20,
-                color: entry.isNovel
-                    ? scheme.primary
-                    : scheme.onSurfaceVariant,
+                color: entry.isNovel ? scheme.primary : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 12),
               Expanded(

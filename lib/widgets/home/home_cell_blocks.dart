@@ -161,16 +161,13 @@ class _HomeRankCellState extends State<HomeRankCell> {
     final allNames = homeRankNames(cell);
     final visibleBoards = [
       for (final (index, name) in allNames.indexed)
-        if (!RankTab.isDramaName(name))
-          index,
+        if (!RankTab.isDramaName(name)) index,
     ];
     final names = [for (final index in visibleBoards) allNames[index]];
     final selected = visibleBoards.indexOf(_index);
-    final books =
-        ((selected < 0 ? null : _loaded) ??
-                cell.flatten())
-            .where((item) => isNovelKind(item.kind))
-            .toList();
+    final books = ((selected < 0 ? null : _loaded) ?? cell.flatten())
+        .where((item) => isNovelKind(item.kind))
+        .toList();
     if (books.isEmpty && names.length <= 1) return const SizedBox.shrink();
     final loading = _loading && selected >= 0;
     void selectVisible(int index) => _select(visibleBoards[index]);

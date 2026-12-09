@@ -248,11 +248,7 @@ void main() {
         themeModeNotifier.value = ThemeMode.system;
       });
       await tester.pumpWidget(
-        ProviderScope(
-          child: app.FqApp(
-            initializer: () => startup.future,
-          ),
-        ),
+        ProviderScope(child: app.FqApp(initializer: () => startup.future)),
       );
       Duration materialDuration() => tester
           .widget<MaterialApp>(find.byType(MaterialApp))

@@ -231,7 +231,11 @@ class _DesktopNavPane extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Divider(height: 1, thickness: 1, color: palette.line),
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: palette.line,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   _FluentNavItem(

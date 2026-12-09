@@ -21,6 +21,7 @@ const _maxBookFileBytes = 32 * 1024 * 1024;
 const _maxExpandedEpubBytes = 64 * 1024 * 1024;
 const _maxEpubEntries = 4000;
 const _maxImportedChapters = 20000;
+
 /// 本地导入书（`local_<时间戳>_<随机>`）与 WebDAV 下载书
 /// （`webdav_<内容哈希前32位>`）共用同一套目录布局；后者靠内容哈希让同一份
 /// 文件在不同设备上得到相同 ID。
@@ -273,9 +274,7 @@ class ImportedBookStore {
     final staging = Directory(
       '${root.path}${Platform.pathSeparator}.$bookId.tmp',
     );
-    final target = Directory(
-      '${root.path}${Platform.pathSeparator}$bookId',
-    );
+    final target = Directory('${root.path}${Platform.pathSeparator}$bookId');
     await staging.create();
     try {
       final chapters = <Chapter>[];

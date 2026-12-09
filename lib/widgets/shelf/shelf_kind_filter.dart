@@ -32,9 +32,7 @@ class ShelfKindFilter extends StatelessWidget {
     builder: (context, constraints) {
       final kinds = [
         for (final kind in labels.entries)
-          if (includeHiddenKinds ||
-              isNovelKind(kind.key))
-            kind,
+          if (includeHiddenKinds || isNovelKind(kind.key)) kind,
       ];
       const gap = 6.0;
       const padding = 9.0;

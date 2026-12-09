@@ -31,11 +31,7 @@ class CloudBookDownloader {
     final id = cloudBookId(bytes);
 
     var book = await _books.book(id);
-    book ??= await _books.importBytes(
-      fileName: fileName,
-      bytes: bytes,
-      id: id,
-    );
+    book ??= await _books.importBytes(fileName: fileName, bytes: bytes, id: id);
 
     final item = book.toMediaItem().copyWith(badge: 'WebDAV');
     if (!_shelf.containsItem(item)) await _shelf.add(item);

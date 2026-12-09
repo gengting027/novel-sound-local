@@ -277,7 +277,7 @@ extension _ReaderPageSelection on _ReaderPageState {
         showListening: false,
         showBookmark: true,
         maxWidth: (view.width - 20).clamp(0.0, double.infinity),
-          showIdeas: showIdeas,
+        showIdeas: showIdeas,
         menuSettings: _menuSettings,
         availableActions: availableActions,
         floatingBackground: floatingColors.background,
@@ -537,6 +537,7 @@ extension _ReaderPageSelection on _ReaderPageState {
       replacement.dispose();
     }
   }
+
   /// 划线 on the current selection. A whole-paragraph selection keeps the
   /// paragraph-identity store (the pre-selection model, still how saved
   /// marks render); a dragged character range saves a range record.

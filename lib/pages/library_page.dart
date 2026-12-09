@@ -136,6 +136,7 @@ class LibraryPage extends StatefulWidget {
 mixin _LibraryPageStateBase on State<LibraryPage>, WidgetsBindingObserver {
   /// 本地阅读器只有两个来源：自己导入的书，和从网盘下载到书架的书。
   List<String> get _tabTitles => const ['书架', '浏览历史', '收藏'];
+
   /// The anchors of the classic tab buttons, used to place the underline.
   List<GlobalKey> _classicTabKeys = const [];
 

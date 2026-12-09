@@ -432,8 +432,7 @@ class _ClassicShellDockState extends State<ClassicShellDock> {
                 ),
                 child: ClipRSuperellipse(
                   borderRadius: borderRadius,
-                  child:
-                      eink || oled
+                  child: eink || oled
                       ? bar
                       : BackdropFilter(
                           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),

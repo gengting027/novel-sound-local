@@ -209,11 +209,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
       if (!narrow) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            toolbar,
-            const SizedBox(height: 8),
-            kindFilter,
-            ],
+          children: [toolbar, const SizedBox(height: 8), kindFilter],
         );
       }
       return Column(

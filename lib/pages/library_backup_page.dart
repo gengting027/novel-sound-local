@@ -248,9 +248,7 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
         enabled: enabled,
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute<void>(
-            builder: (_) => const MultiDeviceSyncPage(),
-          ),
+          MaterialPageRoute<void>(builder: (_) => const MultiDeviceSyncPage()),
         ),
       ),
       if (preview != null) ...[

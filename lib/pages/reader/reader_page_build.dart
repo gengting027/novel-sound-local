@@ -668,52 +668,49 @@ extension _ReaderPageBuild on _ReaderPageState {
                             ),
                           Expanded(
                             child: SizedBox.expand(
-                                key: _viewportKey,
-                                child: ColoredBox(
-                                  color: _effectiveBackgroundColor,
-                                  child: AnimatedBuilder(
-                                    animation: _scrollController,
-                                    child: ReaderIllustrationBookScope(
-                                      bookId: widget.bookId,
-                                      child: _buildContent(
-                                        preset,
-                                        windowPadding,
-                                      ),
-                                    ),
-                                    builder: (context, content) =>
-                                        ReaderBookmarkPull(
-                                          enabled:
-                                              classic &&
-                                              !_loading &&
-                                              _error == null &&
-                                              _progressReady &&
-                                              _selection == null &&
-                                              !_controlsVisible,
-                                          paged: _paged,
-                                          preset: preset,
-                                          backgroundColor:
-                                              _displayPreferences.useCustomImage
-                                              ? _effectiveBackgroundColor
-                                              : null,
-                                          showSavedRibbon: !_paged,
-                                          ribbonTextInset:
-                                              _chapterLayout
-                                                  ?.spec
-                                                  .horizontalPadding ??
-                                              _preferences.horizontalPadding,
-                                          locationKey: (
-                                            widget.bookId,
-                                            _chapter.itemId,
-                                            _paged ? _pageIndex : _textOffset,
-                                          ),
-                                          isBookmarked:
-                                              classic && _currentPageBookmarked,
-                                          onAdd: _addCurrentBookmark,
-                                          onRemove: _removeVisiblePageBookmarks,
-                                          child: content!,
-                                        ),
+                              key: _viewportKey,
+                              child: ColoredBox(
+                                color: _effectiveBackgroundColor,
+                                child: AnimatedBuilder(
+                                  animation: _scrollController,
+                                  child: ReaderIllustrationBookScope(
+                                    bookId: widget.bookId,
+                                    child: _buildContent(preset, windowPadding),
                                   ),
+                                  builder: (context, content) =>
+                                      ReaderBookmarkPull(
+                                        enabled:
+                                            classic &&
+                                            !_loading &&
+                                            _error == null &&
+                                            _progressReady &&
+                                            _selection == null &&
+                                            !_controlsVisible,
+                                        paged: _paged,
+                                        preset: preset,
+                                        backgroundColor:
+                                            _displayPreferences.useCustomImage
+                                            ? _effectiveBackgroundColor
+                                            : null,
+                                        showSavedRibbon: !_paged,
+                                        ribbonTextInset:
+                                            _chapterLayout
+                                                ?.spec
+                                                .horizontalPadding ??
+                                            _preferences.horizontalPadding,
+                                        locationKey: (
+                                          widget.bookId,
+                                          _chapter.itemId,
+                                          _paged ? _pageIndex : _textOffset,
+                                        ),
+                                        isBookmarked:
+                                            classic && _currentPageBookmarked,
+                                        onAdd: _addCurrentBookmark,
+                                        onRemove: _removeVisiblePageBookmarks,
+                                        child: content!,
+                                      ),
                                 ),
+                              ),
                             ),
                           ),
                         ],
@@ -1014,37 +1011,35 @@ extension _ReaderPageBuild on _ReaderPageState {
                 slide: const Offset(0, 1),
                 clip: false,
                 child: ReaderClassicControls(
-                      key: const ValueKey('reader-classic-controls'),
-                      menuSettings: _menuSettings,
-                      onToolSelected: (tool) =>
-                          unawaited(_selectReaderTool(tool)),
-                      progressControl:
-                          _menuSettings.text('progressBarBehavior', 'page') ==
-                              'page'
-                          ? _readerPageProgressControl(preset)
-                          : null,
-                      preset: preset,
-                      chapterIndex: _index,
-                      chapterCount: _chapters.length,
-                      chapterTitleAt: (index) =>
-                          _chapters[index.clamp(0, _chapters.length - 1)].title,
-                      onPrevious: _index > 0 && !_loading ? _prev : null,
-                      onNext: _index < _chapters.length - 1 && !_loading
-                          ? _next
-                          : null,
-                      onSeekEnd: (index) => unawaited(_jumpToChapter(index)),
-                      onDirectory: _showDirectory,
-                      onAppearance: _showAppearanceSettings,
-                      onSettings: () =>
-                          _selectReaderTool(ReaderBottomTool.more),
-                      onSearch: _loading || !_progressReady
-                          ? null
-                          : _showFullSearch,
-                      onAutoTurn: _toggleAutoTurn,
-                      autoTurnActive: _autoRead.isActive,
-                      onReplace: _showTextReplacement,
-                      onListen: null,
-                    ),
+                  key: const ValueKey('reader-classic-controls'),
+                  menuSettings: _menuSettings,
+                  onToolSelected: (tool) => unawaited(_selectReaderTool(tool)),
+                  progressControl:
+                      _menuSettings.text('progressBarBehavior', 'page') ==
+                          'page'
+                      ? _readerPageProgressControl(preset)
+                      : null,
+                  preset: preset,
+                  chapterIndex: _index,
+                  chapterCount: _chapters.length,
+                  chapterTitleAt: (index) =>
+                      _chapters[index.clamp(0, _chapters.length - 1)].title,
+                  onPrevious: _index > 0 && !_loading ? _prev : null,
+                  onNext: _index < _chapters.length - 1 && !_loading
+                      ? _next
+                      : null,
+                  onSeekEnd: (index) => unawaited(_jumpToChapter(index)),
+                  onDirectory: _showDirectory,
+                  onAppearance: _showAppearanceSettings,
+                  onSettings: () => _selectReaderTool(ReaderBottomTool.more),
+                  onSearch: _loading || !_progressReady
+                      ? null
+                      : _showFullSearch,
+                  onAutoTurn: _toggleAutoTurn,
+                  autoTurnActive: _autoRead.isActive,
+                  onReplace: _showTextReplacement,
+                  onListen: null,
+                ),
               )
             : ReaderControls(
                 key: const ValueKey('reader-controls'),

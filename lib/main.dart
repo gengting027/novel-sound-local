@@ -17,7 +17,6 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import 'dart:async';
 
-
 import 'services/linux_platform.dart';
 import 'services/ios_platform.dart';
 
@@ -105,15 +104,16 @@ Future<void> _prepareRuntime() async {
   // release 里 install() 直接返回，不产生任何开销。
   FrameStats.install();
   if (isMediaDesktop) {
-    DesktopPlatform.instance.beforeClose = LinuxPlatform.beforeClose = () async {
-      try {
-        await FairMemoryService.instance.flushForExit();
-        // 退出前把未落盘的进度推一次，避免「明明看完了却停在上次的位置」。
-        await MultiDeviceSyncService.instance.shutdown();
-      } finally {
-        await Hive.close();
-      }
-    };
+    DesktopPlatform.instance.beforeClose = LinuxPlatform.beforeClose =
+        () async {
+          try {
+            await FairMemoryService.instance.flushForExit();
+            // 退出前把未落盘的进度推一次，避免「明明看完了却停在上次的位置」。
+            await MultiDeviceSyncService.instance.shutdown();
+          } finally {
+            await Hive.close();
+          }
+        };
   }
 }
 
@@ -914,5 +914,4 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
             ),
     );
   }
-
 }

@@ -61,7 +61,8 @@ class WebDavBookClient {
   final Duration timeout;
 
   /// 多端同步配置里的目录，作为浏览起点。
-  String get startPath => _base.path.endsWith('/') ? _base.path : '${_base.path}/';
+  String get startPath =>
+      _base.path.endsWith('/') ? _base.path : '${_base.path}/';
 
   /// 网盘根目录。
   String get rootPath => '/';
@@ -84,7 +85,9 @@ class WebDavBookClient {
         uri.hasFragment) {
       throw const WebDavBookException('请先在「多端同步」里配置 HTTPS WebDAV 地址');
     }
-    return uri.replace(path: uri.path.endsWith('/') ? uri.path : '${uri.path}/');
+    return uri.replace(
+      path: uri.path.endsWith('/') ? uri.path : '${uri.path}/',
+    );
   }
 
   Map<String, String> get _headers => {
@@ -212,7 +215,8 @@ class WebDavBookClient {
       if (prop == null) continue;
       final resourceType = _firstChild(prop, 'resourcetype');
       final hasCollection =
-          resourceType != null && _children(resourceType, 'collection').isNotEmpty;
+          resourceType != null &&
+          _children(resourceType, 'collection').isNotEmpty;
       final absolute = _absoluteOf(href, hasCollection);
       if (absolute == null) continue;
       final isDirectory = hasCollection || absolute.endsWith('/');
@@ -225,7 +229,9 @@ class WebDavBookClient {
           path: path,
           name: name,
           isDirectory: isDirectory,
-          size: int.tryParse(_firstChildText(prop, 'getcontentlength') ?? '') ?? 0,
+          size:
+              int.tryParse(_firstChildText(prop, 'getcontentlength') ?? '') ??
+              0,
           modified:
               DateTime.tryParse(
                 _firstChildText(prop, 'getlastmodified') ?? '',
@@ -269,10 +275,10 @@ class WebDavBookClient {
   static Iterable<XmlElement> _children(XmlElement parent, String local) =>
       parent.childElements.where((element) => element.name.local == local);
 
-  static Iterable<XmlElement> _descendants(XmlNode node, String local) =>
-      node.descendants.whereType<XmlElement>().where(
-        (element) => element.name.local == local,
-      );
+  static Iterable<XmlElement> _descendants(XmlNode node, String local) => node
+      .descendants
+      .whereType<XmlElement>()
+      .where((element) => element.name.local == local);
 
   static XmlElement? _firstChild(XmlElement parent, String local) {
     for (final element in parent.childElements) {

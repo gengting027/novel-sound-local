@@ -135,10 +135,7 @@ Future<void> _prepareReaderPortTestConfiguration() async {
     const MethodChannel('fqapp/reader-characters'),
     (call) async => call.method == 'loadMarks' ? <String, dynamic>{} : null,
   );
-  for (final name in [
-    'bookCharacterProfiles',
-    'bookCharacters',
-  ]) {
+  for (final name in ['bookCharacterProfiles', 'bookCharacters']) {
     if (!Hive.isBoxOpen(name)) {
       _readerPortBoxes.add(
         await Hive.openBox<dynamic>(name, bytes: Uint8List(0)),

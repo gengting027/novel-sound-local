@@ -50,7 +50,6 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
       _editing = false;
       _selected.clear();
     });
-
   }
 
   void _showSnack(String message) {

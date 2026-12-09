@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fqapp/main.dart';
 
 void main() {
-
   testWidgets('App boots', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: FqApp()));
     await tester.pump();

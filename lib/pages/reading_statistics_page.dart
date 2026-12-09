@@ -70,8 +70,11 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
   // 统计只统计本机能打开的书：历史里可能还留着旧版本的短剧/漫剧条目，
   // 它们打不开，也不该再出现在阅读排行里。
   List<ReadingRankItem> get _visibleRank => _stats.rank
-      .where((item) => item.entry['kind']?.toString() != 'video' &&
-          item.entry['kind']?.toString() != 'manju')
+      .where(
+        (item) =>
+            item.entry['kind']?.toString() != 'video' &&
+            item.entry['kind']?.toString() != 'manju',
+      )
       .toList();
 
   @override
@@ -106,7 +109,6 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
     _shelfChanges.removeListener(_scheduleStoreReload);
     super.dispose();
   }
-
 
   void _scheduleStoreReload() {
     _storeDirty = true;

@@ -41,7 +41,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
     );
   }
 
-
   Chapter get _chapter => _chapters[_index];
 
   String? _editedChapterText(String chapterId) =>

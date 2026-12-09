@@ -206,8 +206,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-
-
   testWidgets('main renders a retryable screen when the data directory fails', (
     tester,
   ) async {
