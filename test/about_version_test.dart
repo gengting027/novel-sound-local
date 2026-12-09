@@ -45,17 +45,17 @@ void main() {
         AppBuildInfo.formatLabel(
           channel: 'preview',
           revision: 'ABCDEF1234567890',
-          version: '1.0.207 (212)',
+          version: '1.0.208 (213)',
         ),
-        '1.0.207 (212) · 预览版 · abcdef1',
+        '1.0.208 (213) · 预览版 · abcdef1',
       );
       expect(
         AppBuildInfo.formatLabel(
           channel: 'local',
           revision: '',
-          version: '1.0.207 (212)',
+          version: '1.0.208 (213)',
         ),
-        '1.0.207 (212) · 本地构建',
+        '1.0.208 (213) · 本地构建',
       );
     },
   );

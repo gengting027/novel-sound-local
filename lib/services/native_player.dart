@@ -11,9 +11,26 @@ import 'app_log.dart';
 import 'desktop_platform.dart'
     show isIOSPlatform, isMediaDesktop, isWindowsDesktop;
 import 'ios_audio_session.dart';
-import 'audio_preferences.dart';
 import 'linux_platform.dart' show isLinuxDesktop;
-import 'player_preferences.dart';
+
+// The persisted listen/video preferences were deleted together with the online
+// media stack. This platform seam is no longer reachable from the app shell —
+// only the widget tests still build on it — so the two wire values the native
+// channel parses are pinned here instead of pointing at a removed settings
+// store. Keep the names in sync with `NativePlayerPlugin` on the Kotlin side.
+enum AudioRateEngine { wsola, platform, builtIn }
+
+class AudioRateEngineCache {
+  AudioRateEngineCache._();
+
+  static AudioRateEngine current = AudioRateEngine.builtIn;
+}
+
+class DecoderPreferenceCache {
+  DecoderPreferenceCache._();
+
+  static const String currentName = 'automatic';
+}
 
 // Codec metadata only; exception chains are logged separately with URL redaction.
 final _decoderToken = RegExp(r'^[A-Za-z0-9_.+/-]{1,160}$');
@@ -650,7 +667,7 @@ class NativePlayer {
             if (startMs != null && startMs > 0) 'startPositionMs': startMs,
             // 解码器偏好必须是**已解析的值**：create 在起播关键路径上，await 读盘会让没有
             // 初始化插件的测试与冷启动挂住；由 `DecoderPreferenceCache` 在启动/变更时维护。
-            'videoDecoder': DecoderPreferenceCache.current.name,
+            'videoDecoder': DecoderPreferenceCache.currentName,
             if (decoderOverride != null) 'decoderOverride': decoderOverride,
             // 纯音频播放器才带上变速引擎：视频用内建 Sonic（音频与视频必须同步计时），
             // 只有听书能选系统混音器变速（issue #129）。值同样取内存里的偏好（启动时

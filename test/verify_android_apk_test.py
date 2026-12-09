@@ -92,5 +92,41 @@ class SignatureClassificationTest(unittest.TestCase):
                 self.run_verifier(output=output)
 
 
+class DeadWeightGuardTest(unittest.TestCase):
+    """Removed dead weight must fail the build, not silently come back.
+
+    Every entry in `FORBIDDEN_*` was measured and deleted on purpose. A
+    dependency bump that re-adds the BouncyCastle Picnic tables, or a pubspec
+    edit that re-bundles the online stack's artwork, would otherwise only show
+    up as an unexplained size increase.
+    """
+
+    def inspect(self, extra):
+        with tempfile.TemporaryDirectory(prefix="fqapp-apk-deadweight-") as temporary:
+            apk = Path(temporary) / "fixture.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                for name in verifier.REQUIRED_LIBRARIES_BY_ABI["arm64-v8a"]:
+                    archive.writestr(name, b"native fixture")
+                for name in extra:
+                    archive.writestr(name, b"dead weight fixture")
+            with zipfile.ZipFile(apk) as archive:
+                return verifier.inspect_archive(archive, "arm64-v8a")
+
+    def test_minimal_apk_passes(self):
+        self.assertTrue(self.inspect([]))
+
+    def test_forbidden_prefix_is_rejected(self):
+        for prefix in verifier.FORBIDDEN_ENTRY_PREFIXES:
+            with self.subTest(prefix=prefix):
+                with self.assertRaises(verifier.VerificationError):
+                    self.inspect([prefix + "placeholder.bin"])
+
+    def test_forbidden_library_is_rejected(self):
+        for name in verifier.FORBIDDEN_LIBRARY_NAMES:
+            with self.subTest(name=name):
+                with self.assertRaises(verifier.VerificationError):
+                    self.inspect([f"lib/arm64-v8a/{name}"])
+
+
 if __name__ == "__main__":
     unittest.main()

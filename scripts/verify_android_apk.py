@@ -31,19 +31,42 @@ import zlib
 REQUIRED_LIBRARIES_BY_ABI = {
     "arm64-v8a": {
         "lib/arm64-v8a/libshortplay_crypto.so",
-        "lib/arm64-v8a/libbvc2transcode.so",
         "lib/arm64-v8a/libflutter.so",
         "lib/arm64-v8a/libapp.so",
     },
     "armeabi-v7a": {
         "lib/armeabi-v7a/libshortplay_crypto.so",
-        "lib/armeabi-v7a/libbvc2transcode.so",
         "lib/armeabi-v7a/libflutter.so",
         "lib/armeabi-v7a/libapp.so",
     },
 }
 # The ARM64 set, kept for callers that predate the --abi option.
 REQUIRED_LIBRARIES = REQUIRED_LIBRARIES_BY_ABI["arm64-v8a"]
+# Entries that must never come back. Each one was removed on purpose after
+# being measured, and a regression is paid for by everyone who installs the
+# package, so the build fails here instead of growing silently.
+FORBIDDEN_ENTRY_PREFIXES = (
+    # BouncyCastle's Picnic post-quantum lookup tables, pulled in transitively
+    # by smbj. ~1.19 MB compressed for a scheme this app never instantiates
+    # (SMB3 sync only needs AES-CCM/CMAC from bcprov). Excluded in
+    # android/app/build.gradle.kts via `packaging.resources.excludes`.
+    "org/bouncycastle/pqc/",
+    # Comment emoji, short-drama rail icons, player background art and the
+    # "swipe up for more" Lottie animations all belonged to the online media
+    # stack. None of them is referenced by lib/, android/ or test/.
+    "assets/flutter_assets/assets/images/emoji/",
+    "assets/flutter_assets/assets/images/drama/",
+    "assets/flutter_assets/assets/images/reader/",
+    "assets/flutter_assets/assets/lottie/",
+    # WebView content-extraction filters and the device-pool config were read
+    # by the removed online source stack only.
+    "assets/flutter_assets/assets/filters/",
+    "assets/flutter_assets/assets/config/",
+)
+FORBIDDEN_LIBRARY_NAMES = frozenset({
+    # Short-drama H.265 transcoder: 7.4 MB in the APK and no Dart reference.
+    "libbvc2transcode.so",
+})
 MAX_ZIP_ENTRIES = 100_000
 MAX_NATIVE_LIBRARIES = 256
 MAX_LIBRARY_BYTES = 256 * 1024 * 1024
@@ -139,11 +162,17 @@ def inspect_archive(archive: zipfile.ZipFile, abi: str) -> list[zipfile.ZipInfo]
             raise VerificationError(f"Encrypted ZIP entries are not allowed: {name!r}")
         if parts[0] == "lib" and len(parts) >= 2 and parts[1] != abi:
             raise VerificationError(f"Unexpected APK ABI: {parts[1]!r} (expected {abi})")
+        forbidden = next((prefix for prefix in FORBIDDEN_ENTRY_PREFIXES
+                          if name.startswith(prefix)), None)
+        if forbidden is not None:
+            raise VerificationError(f"APK carries dead weight under {forbidden!r}: {name!r}")
         if not name.lower().endswith(".so"):
             continue
         if (entry.is_dir() or len(parts) != 3 or parts[:2] != ["lib", abi]
                 or re.fullmatch(r"lib[A-Za-z0-9_.+\-]+\.so", parts[2]) is None):
             raise VerificationError(f"Native library has an unsupported APK location: {name!r}")
+        if parts[2] in FORBIDDEN_LIBRARY_NAMES:
+            raise VerificationError(f"APK carries a removed native library: {name!r}")
         # The same report remains safe to generate on a case-insensitive host.
         if name.casefold() in native_names:
             raise VerificationError(f"Native ZIP paths collide by case: {name!r}")
@@ -341,6 +370,7 @@ def verify(args: argparse.Namespace, report_dir: Path, report: dict) -> None:
     with zipfile.ZipFile(apk, "r") as archive:
         entries = inspect_archive(archive, abi)
         report["checks"]["zip_entries"] = "passed"
+        report["checks"]["dead_weight_absent"] = "passed"
         for entry in entries:
             path, details = extract_library(archive, entry, report_dir)
             libraries.append(path)

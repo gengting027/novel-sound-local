@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.207+212
+version: 1.0.208+213
 
 environment:
   sdk: ^3.12.2
@@ -106,25 +106,11 @@ flutter:
   assets:
     - assets/reader/chinese/
     - assets/licenses/sync_storage.txt
-    - assets/config/config.json
-    - assets/config/filter.json
-    - assets/config/device_pool.example.json
-    - assets/filters/
     - assets/images/app_logo.webp
     - assets/images/wechat_reward.png
+    # EPUB 段落气泡底图，由 `ReaderEpubPlugin.kt` 按文件名白名单放行（原生侧
+    # 直接 `context.assets.open`），Dart 侧没有字面量引用，删掉前先看那个白名单。
     - assets/images/bubble/
-    # 评论/回复正文的官方表情（`emoji_config.json` 的 53 个令牌），
-    # 图片从 `ckao/fanqie-7.0.9.32/apktool/res/drawable-xxhdpi/` 原样抽出。
-    - assets/images/emoji/
-    # 短剧单列卡右侧栏/信息层的官方图标，从
-    # `ckao/decompile/apktool/res/drawable*/` 原样抽出（见
-    # docs/research/short-drama-decompile-comparison-20260921.md §8）。
-    - assets/images/drama/
-    - assets/images/reader/
-    # 「上滑查看更多视频」的官方箭头动画（`more_wonderful_series_up_arrow.json`），
-    # 原样复制、仅把填充色改为白色——官方运行时用 LottieValueCallback 强制
-    # `@color/al`=#ffffffff（见同文档 §19）。
-    - assets/lottie/
     # 字体许可文本随字体一起打包（两者都是 OFL 1.1）。
     - assets/fonts/NotoSerifCJK-OFL.txt
     - assets/fonts/RobotoMono-OFL.txt

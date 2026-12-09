@@ -169,7 +169,7 @@ Linux/macOS 对应 `bash scripts/format_all.sh --since origin/master`，加 `--c
 | flutter_rust_bridge | 2.13.0 | 壳使用已生成的 Dart 绑定，与成品 manifest 对应 |
 | Android SDK | 36 (platform) + Build-Tools | 编译 APK |
 | JDK | 17 | Android Gradle 构建 |
-| Android NDK | 28.2.13676358 | 编译公开的 C 流式解密库与 bytevc2 转码器 |
+| Android NDK | 28.2.13676358 | 编译公开的 C 流式解密库（`native/android`） |
 | CMake | 3.22.1 | Android 构建自动编译 C 库 |
 | Visual Studio | 2022（「使用 C++ 的桌面开发」工作负载） | 仅构建 Windows 桌面端（可选） |
 
@@ -254,8 +254,8 @@ Remove-Item Env:FQAPP_COEXIST
 
 [工作流](.github/workflows/android-apk.yml) 固定 Flutter `3.50.0`、
 flutter_rust_bridge `2.13.0`、JDK 17、NDK `28.2.13676358` 和 CMake `3.22.1`。
-核心使用仓内成品；C 解密库与 `third_party/bytevc2/` 的 bytevc2 转码器仍在 runner 上编译
-(转码器是先打补丁再交叉编译 ffmpeg,源码树单独缓存,细节见该目录 `README.md`)。CI 设置 `FQAPP_USE_MAVEN_MIRRORS=false`
+C 解密库（`native/android`）与语速处理库（`native/audio_tempo`）仍在 runner 上编译，
+编译方式见该目录 `README.md`。CI 设置 `FQAPP_USE_MAVEN_MIRRORS=false`
 使用官方 Maven 源；本地构建默认仍使用国内镜像。
 
 每次构建运行真实 Dart→FRB→核心集成、Web 与诊断脚本测试、Flutter 静态分析与完整单元/组件测试，
@@ -303,6 +303,50 @@ Android 安装与功能验证默认使用 MuMu，连接和启动命令见[MuMu �
 ---
 
 ## 构建 APK
+
+### 包体构成与已摘除的死重
+
+以 `v1.0.207` 的 arm64 包（24.63 MB）实测为基线，逐条统计 APK 内
+`compress_size` 后得到下表。删代码只能动第一行，所以「删了几十个 Dart 文件却几乎不瘦」
+不是打包配置的问题——Dart 代码全部编进 `libapp.so`，别的块根本没变。
+
+| 条目 | 压缩后 | 说明 |
+|---|---|---|
+| `libapp.so` | 5.77 MB | 全部 Dart AOT 代码，删文件才影响这里 |
+| `libflutter.so` | 5.15 MB | Flutter 引擎，只随 Flutter 版本变 |
+| `libbvc2transcode.so` | 3.34 MB | 短剧 H.265 转码器，**已删除** |
+| `NotoSerifSC-Bold/Regular.otf` | 4.34 MB | 阅读器衬线字体（`Home Serif`），`home_archive` 与阅读设置仍用 |
+| `classes.dex` + `classes2.dex` | 1.57 MB | Kotlin/Java + media3、smbj 等依赖 |
+| BouncyCastle Picnic 查找表 | 1.19 MB | **已排除**，见下 |
+
+本轮摘除的死重（都在 `scripts/verify_android_apk.py` 的 `FORBIDDEN_*` 里钉死，
+回归会直接让 CI 失败）：
+
+1. **短剧转码器整链路**：`libbvc2transcode.so`（7.4 MB 未压缩 / 3.34 MB 压缩）、
+   `Bytevc2TranscodePlugin.kt`、Dart 侧 `bytevc2_transcode.dart`、
+   `third_party/bytevc2/` 与 CI 里的交叉编译 step；`lib/services/` 对 `bvc2` 的引用为 0。
+   随之删掉 `packaging.jniLibs.useLegacyPackaging`——它唯一的作用是让转码器在安装期
+   解包以便 `exec`，转码器没了这个需求也就不存在了。
+2. **BouncyCastle 的 Picnic 后量子签名查找表**：`com.hierynomus:smbj` 传递带入
+   `bcprov`，附带 `org/bouncycastle/pqc/crypto/picnic/lowmcL{1,3,5}.bin.properties`
+   共 1.19 MB。SMB3 同步只用 AES-CCM/CMAC，从不实例化 Picnic。
+   `shrinkResources` 只处理 Android 资源、管不到 jar 内的 Java 资源，因此在
+   `android/app/build.gradle.kts` 里用 `packaging.resources.excludes` 显式排除。
+3. **联网栈遗留美术资源**：`assets/images/emoji/`（53 个评论表情）、
+   `assets/images/drama/`（短剧侧栏与信息层图标）、`assets/images/reader/`（听书/视频
+   播放页底色）、`assets/lottie/`（「上滑查看更多视频」等播放器动画）、
+   `assets/filters/`（WebView 内容抽取脚本）与 `assets/config/`（设备池样例等）。
+   全部在 `lib/`、`android/`、`test/` 里没有任何字面量引用；
+   `assets/images/bubble/` 例外——它由 `ReaderEpubPlugin.kt` 的白名单按文件名直接
+   `context.assets.open`，Dart 侧查不到引用，不能一起删。
+
+**还剩一处已测量但未动的死重**：`lib/services/native_player.dart` 是
+`main.dart` 不可达的（可达性分析只剩这一个文件），现在只有 `test/` 下 4 个文件
+（`support/fakes.dart`、`support/linux_media_runtime.dart`、`desktop_platform_test.dart`、
+`review_fix_b11_test.dart`）在用。它对应的 Kotlin 侧 `NativePlayerPlugin.kt`（约 2100 行）
++ `CryptoNative.kt` 仍然注册在 `MainActivity`，因此 `classes.dex` 里的 media3、OkHttp
+与 `libshortplay_crypto.so` / `libshortplay_tempo.so` 都还在包里。要真瘦下来得把这
+4 个夹具和 JVM 测试一起改，属于独立一轮的工作，不在本次范围内。
 
 ### Gradle 国内镜像
 
@@ -694,7 +738,7 @@ await rust.init(
 因此核心始终采用「共享库 + 进程内加载」的形态：`libfqapi_core.so`
 随 APK 打包，Flutter 通过 flutter_rust_bridge 的 FFI 调用。
 
-安装 NDK（例如 `sdkmanager "ndk;28.2.13676358"`，用于公开的 C/bytevc2 构建）后，可查看仓内核心路径：
+安装 NDK（例如 `sdkmanager "ndk;28.2.13676358"`，用于公开的 C 解密库构建）后，可查看仓内核心路径：
 
 ```powershell
 node scripts/prepare_core.cjs
@@ -1040,15 +1084,14 @@ HTTP 401/403 仍按设备鉴权失败处理（预取不轮换），429/5xx、传
 排在前面,只有主列表与 H.265 `fallback_api` 门都被编码门拒掉之后,才用同一次请求
 已经取到的正文再扫一遍,把 `bytevc2` 档的地址交回去,并在响应里用 `codec` 字段标出
 `bytevc2`(直接可播的流该字段为空串)。这条兜底不再发请求;没有 `transcode=1` 的请求
-拿到 `CodecRejected` 与「该视频暂不支持播放」的行为一字未变。转码器、构建方式与它的
-边界见 `third_party/bytevc2/`。
-客户端侧:带转码器的安装取流时声明 `transcode=1`,拿到 `codec=bytevc2` 的档之后由
-`lib/services/bytevc2_transcode.dart` 先落盘、再用随包 ffmpeg(`third_party/bytevc2/`,
-以 `libbvc2transcode.so` 放进 jniLibs)转成明文 H.264 文件回放,播放器侧按「明文本地
-文件」处理。执行这个二进制要求安装期解包原生库(`android/app/build.gradle.kts` 的
-`packaging.jniLibs.useLegacyPackaging`),执行桥在
-`Bytevc2TranscodePlugin.kt`;没有该 `.so` 的安装(缺转码器、桌面端、旧包)不发这个
-参数,行为与之前完全一致。
+拿到 `CodecRejected` 与「该视频暂不支持播放」的行为一字未变。
+
+**客户端已不带转码器**:随包的 `libbvc2transcode.so`(3.35 MB,占包体约 14%)与
+`lib/services/bytevc2_transcode.dart`、`Bytevc2TranscodePlugin.kt`、
+`third_party/bytevc2/` 已随联网播放栈一并删除,因此客户端不再声明 `transcode=1`,
+拿到的 `bytevc2` 档按 `CodecRejected` 处理。同时 `android/app/build.gradle.kts` 去掉了
+`packaging.jniLibs.useLegacyPackaging`,原生库回归安装期直接映射,安装占用随之下降。
+服务端的 `transcode=1` 分支仍保留,便于将来另做带转码器的分发渠道。
 
 gzip 解压读取全部成员并保持输出上限；空首成员不会再遮住后续正文。损坏、
 截断或超过上限的后续成员不能被静默丢弃。HTTP 解压失败时仍保留损坏原文供

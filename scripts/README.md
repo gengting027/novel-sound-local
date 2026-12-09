@@ -5,7 +5,7 @@
 | 脚本 | 用途 | 依赖与输出 |
 | --- | --- | --- |
 | format_all.sh / format_all.ps1 | 格式化 Dart 与 `scripts/` 中的 JavaScript，支持只检查与按改动范围执行 | Git、Node.js 22+、Dart、锁定的 Prettier |
-| verify_android_apk.py | 检查 APK 签名、原生库、版本、资源及 16 KiB 对齐 | Python 3、Android Build-Tools；报告目录由参数指定 |
+| verify_android_apk.py | 检查 APK 签名、原生库、版本、资源及 16 KiB 对齐；按 `FORBIDDEN_*` 拒绝已删除的死重条目（转码器 `.so`、BouncyCastle Picnic 查找表、联网栈遗留美术资源） | Python 3、Android Build-Tools；报告目录由参数指定 |
 | check_native_alignment.cjs | 检查一个或多个 ELF 库（ARM64/ARM）的 LOAD 段对齐 | Node.js；只读指定 `.so` |
 | check_line_budget.sh | 源码行数报告，无上限、不阻塞 CI | Bash、Python 3、Git |
 | generate_app_icons.py | 从品牌源图生成 Android 图标及应用 Logo | Python 3、Pillow ≥ 9.1 |

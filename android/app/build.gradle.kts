@@ -95,13 +95,14 @@ android {
         }
     }
 
-    // issue #466:bytevc2 转码器是一个 ffmpeg 可执行文件(以
-    // libbvc2transcode.so 命名放进 jniLibs)。Android 只能 exec 磁盘上的真实
-    // 文件,而 AGP 默认把 .so 直接从 APK 映射、安装时不落盘,所以这里要求
-    // 安装期解包原生库(代价:APK 内 .so 改回压缩,安装后多占一份解包空间)。
+    // BouncyCastle 是 `com.hierynomus:smbj` 的传递依赖，它的 Picnic 后量子签名
+    // 方案会附带三份查找表（lowmcL1/L3/L5.bin.properties），打进 APK 后压缩体积
+    // 约 1.19 MB —— 本项目只用 SMB3 同步所需的 AES-CCM/CMAC（bcprov），从不
+    // 实例化 Picnic，因此这些表是纯死重。`shrinkResources` 只处理 Android 资源，
+    // 管不到 jar 内的 Java 资源，必须在这里显式排除。
     packaging {
-        jniLibs {
-            useLegacyPackaging = true
+        resources {
+            excludes += "org/bouncycastle/pqc/**"
         }
     }
 

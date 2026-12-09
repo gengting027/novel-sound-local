@@ -893,8 +893,7 @@ class Episode {
     // `is_inserted_from_feed` **不是**接口字段：官方由客户端在插入推荐视频时
     // 自己 set（`wp3/a.java:42`、`yw2/j.java:34`），所以不从 JSON 里读。
     highlight: false,
-    // item_status != 0 表示该集不可播（与 chapter_media.dart 对 item_status
-    // 的处理同一含义）。
+    // item_status != 0 表示该集不可播。
     // 官方 `EpisodeInfo.disable_play`（`th3/e.java:116`）；
     // 目录侧的 `item_status != 0` 是另一条等价信号。
     disabled:
