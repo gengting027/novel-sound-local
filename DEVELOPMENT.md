@@ -342,13 +342,27 @@ Android 安装与功能验证默认使用 MuMu，连接和启动命令见[MuMu �
    `assets/images/bubble/` 例外——它由 `ReaderEpubPlugin.kt` 的白名单按文件名直接
    `context.assets.open`，Dart 侧查不到引用，不能一起删。
 
-**还剩一处已测量但未动的死重**：`lib/services/native_player.dart` 是
-`main.dart` 不可达的（可达性分析只剩这一个文件），现在只有 `test/` 下 4 个文件
-（`support/fakes.dart`、`support/linux_media_runtime.dart`、`desktop_platform_test.dart`、
-`review_fix_b11_test.dart`）在用。它对应的 Kotlin 侧 `NativePlayerPlugin.kt`（约 2100 行）
-+ `CryptoNative.kt` 仍然注册在 `MainActivity`，因此 `classes.dex` 里的 media3、OkHttp
-与 `libshortplay_crypto.so` / `libshortplay_tempo.so` 都还在包里。要真瘦下来得把这
-4 个夹具和 JVM 测试一起改，属于独立一轮的工作，不在本次范围内。
+**Dart 侧已摘除**：`lib/services/native_player.dart` 从 `main.dart` 不可达（可达性
+分析只剩这一个文件），它原本只被 4 个测试夹具引用，现已整文件删除，夹具同步处理：
+
+- `test/support/fakes.dart`：删掉 `FakeNativePlayer`（475 → 323 行），文件本身
+  仍被 14 个阅读器测试引用，保留其中的 `pumpReaderWidget` 等假件。
+- `test/support/controlled_player.dart`：拆成 `controlled_reader_store.dart`，
+  只有 `ControlledReaderStore` 有下游（`reader_history_test.dart`）。
+- `test/support/linux_media_runtime.dart`：被 0 个文件引用，直删；它对应的
+  「以测试入口构建 Linux bundle」回归手册也一并下线（见「真实 Linux engine 接线」）。
+- `test/desktop_platform_test.dart`：摘掉两处直接调 `NativePlayer.setKeepScreenOn`
+  的用例（Windows 通道失败重试、pending enable 与更新 pause 对账）。桌面端亮屏
+  投票的真实实现是 `DesktopPlatform._setAwake`，它的串行队列、失败回滚与
+  `WINDOWS_AWAKE_FAILED` 判定仍由该文件其余 6 个用例覆盖。
+
+**Kotlin 侧仍在包里**：`NativePlayerPlugin.kt`（约 2100 行）+ `CryptoNative.kt`
+（约 900 行）仍注册在 `MainActivity`，因此 `classes.dex` 里的 media3、OkHttp 与
+`libshortplay_crypto.so` / `libshortplay_tempo.so` 都还在 APK 中。要真瘦下来得连
+12 个依赖该簇的 JVM 测试（`NativePlayerCreationTest`、`NativeVideoOutputTest`、
+`CryptoDataSourceTest` 等）、`AndroidManifest` 里的两个前台服务与
+`SYSTEM_ALERT_WINDOW`/`supportsPictureInPicture`、`proguard-rules.pro` 的 keep 规则
+一起改，属于独立一轮的工作。
 
 ### Gradle 国内镜像
 
@@ -1764,16 +1778,13 @@ flutter test --no-pub --concurrency=1 test/desktop_media_playback_test.dart，
 使用 systemd scope 限制 CPU/内存及 CARGO_BUILD_JOBS=2、
 CMAKE_BUILD_PARALLEL_LEVEL=2。隔离 HOME/keyring，不读取真实账号/媒体缓存。
 
-真实 Linux engine 接线回归入口：
-`flutter build linux --release --no-pub -t test/support/linux_media_runtime.dart`。
-在私有 HOME/XDG、D-Bus、Xvfb 和虚拟音频会话内运行生成的 bundle，设置
-`FQAPP_RUNTIME_ORIGIN=http://127.0.0.1:<port>`。该本地 HTTP 服务需提供支持 Range 的
-8 秒合成 `audio.wav` 和 `encrypted.mp4`（AAC/CENC，测试 key 为
-`00112233445566778899aabbccddeeff`）。入口使用真实 LinuxPlatform、NativePlayer、
-media_kit 原生纹理插件和 bundle 内 Rust/C 核心，检查创建、实际进度、暂停、seek、
-释放后 CENC listener 撤销，再在活跃 CENC 播放中正常关窗；监督进程须检查退出码 0。
-它是独立测试 target，不由产品 main 引用。此 bundle 不是产品包；交付前重新构建默认 target。
-该测试不证明物理声卡/GPU、完整产品存储关窗链或 Windows/Android 运行通过。
+真实 Linux engine 接线回归入口（`test/support/linux_media_runtime.dart`）**已下线**：
+那个 target 靠 `NativePlayer` 建播放器并断言 CENC listener 撤销，随原生播放栈一起
+删除后不再是可运行的入口。同等覆盖改为分开验证——`libmpv` 侧走
+`FQAPP_TEST_MEDIA` 的 `desktop_media_playback_test.dart`（真实播放、暂停、seek、
+倍速、完成、释放），CENC 解密与 Range 走 `scripts/verify_windows_media.py`，
+关窗链走 `desktop_platform_test.dart` 的 Linux close 系列用例。这三条合起来覆盖
+原来那个 bundle 的检查项，但没有「真实 engine + 真实纹理插件同进程」的端到端组合。
 
 ### Linux 系统朗读与桌面集成（第三批）
 

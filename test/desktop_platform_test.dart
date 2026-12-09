@@ -11,7 +11,6 @@ import 'package:fqapp/services/book_txt_export.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fqapp/services/platform_channel.dart';
 import 'package:fqapp/services/linux_platform.dart';
-import 'package:fqapp/services/native_player.dart';
 import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/widgets/desktop_chapter_sidebar.dart';
 
@@ -110,58 +109,6 @@ void main() {
         }
       }
       expect(requests, [true, true, true, false, true, true, true, false]);
-    },
-  );
-
-  test(
-    'Windows channel failures log without escaping and retry both directions',
-    () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      PlatformChannels.invoke = DesktopPlatform.instance.invoke;
-      final requests = <bool>[];
-      var failNext = true;
-      binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('fqapp/windows_awake'),
-        (call) async {
-          final on = (call.arguments as Map)['on'] == true;
-          requests.add(on);
-          if (failNext) {
-            failNext = false;
-            throw PlatformException(code: 'AWAKE_UNAVAILABLE');
-          }
-          return {
-            'threadId': 101,
-            'ownerThreadId': 101,
-            'previousState': 0x80000000,
-          };
-        },
-      );
-      final offset = AppLog.instance.entries.length;
-      try {
-        await NativePlayer.setKeepScreenOn(true);
-        expect(requests, [true]);
-        expect(
-          AppLog.instance.entries
-              .skip(offset)
-              .any(
-                (entry) =>
-                    entry.tag == 'player-awake' &&
-                    entry.message.contains('AWAKE_UNAVAILABLE'),
-              ),
-          isTrue,
-        );
-        await Future<void>.delayed(const Duration(milliseconds: 2100));
-        expect(requests, [true, true]);
-        failNext = true;
-        await NativePlayer.setKeepScreenOn(false);
-        await Future<void>.delayed(const Duration(milliseconds: 2100));
-        expect(requests, [true, true, false, false]);
-      } finally {
-        failNext = false;
-        await NativePlayer.setKeepScreenOn(false);
-        await Future<void>.delayed(const Duration(milliseconds: 2100));
-        debugDefaultTargetPlatformOverride = null;
-      }
     },
   );
 
@@ -266,34 +213,6 @@ void main() {
       false,
     ], reason: 'a rejected reader vote must roll back');
   });
-  test(
-    'Windows pending enable reconciles a newer pause after failure',
-    () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      final gate = Completer<void>();
-      final requests = <bool>[];
-      PlatformChannels.invoke = (channel, method, args) async {
-        requests.add((args as Map)['on'] == true);
-        if (requests.length == 1) {
-          await gate.future;
-          throw PlatformException(code: 'COLD_START_CHANNEL_UNAVAILABLE');
-        }
-        return null;
-      };
-      try {
-        final enable = NativePlayer.setKeepScreenOn(true);
-        final pause = NativePlayer.setKeepScreenOn(false);
-        gate.complete();
-        await Future.wait([enable, pause]);
-        await Future<void>.delayed(Duration.zero);
-        expect(requests, [true, false]);
-      } finally {
-        await NativePlayer.setKeepScreenOn(false);
-        debugDefaultTargetPlatformOverride = null;
-      }
-    },
-  );
-
   test('unknown native player operation is unsupported', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
