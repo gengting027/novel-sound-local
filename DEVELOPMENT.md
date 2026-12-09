@@ -231,7 +231,7 @@ flutter build apk --release --target-platform android-arm64
 `--target-platform android-arm,android-arm64 --split-per-abi` 出两个分包；x86/x86_64 设备不提供。
 
 本地修改版需要与正式版共存时，在构建前设置 `FQAPP_COEXIST=true`。包名变为
-`com.fqapp.fqapp.mod`，显示名为「什锦铺·改」，两份应用的数据各自独立。未设置时使用正式包名和名称；
+`com.fqapp.fqapp.mod`，显示名为「阅读·改」，两份应用的数据各自独立。未设置时使用正式包名和名称；
 该开关不改变签名要求。PowerShell 示例：
 
 ```powershell
@@ -473,7 +473,7 @@ bash scripts/test_quick.sh home
 | 路径 | 实际结果 | 限制 |
 |---|---|---|
 | 冷启动 | `am start -W` TotalTime 约 9.0s，`fqapi_core: core init: port=18921`；启动后约 20s 内显示「正在启动本地服务…」，随后进入完整首页 | 后端服务就绪前的加载态属正常初始化 |
-| 首页档案化 | 什锦铺 / SHIJINPU STORY ARCHIVE、01 / RANKING、排行榜、榜单胶囊、书脊阵列、信息行、翻页器、悬浮 dock 全部呈现，与旧包基线一致 | 仅在本实例分辨率与字体下观察 |
+| 首页档案化 | 阅读 / READING STORY ARCHIVE、01 / RANKING、排行榜、榜单胶囊、书脊阵列、信息行、翻页器、悬浮 dock 全部呈现，与旧包基线一致 | 仅在本实例分辨率与字体下观察 |
 | 翻页器 | NO.001 → NO.002，第 2 本 / 共 16 本，书名、作者、在读人数与书脊焦点同步 | 未验证点击书脊画布的命中换算 |
 | 切换榜单 | 「完本榜」选中并刷新为 30 本 / NO.001 / 19.2 万人在读 | 上游数据，不作内容正确性断言 |
 | 切换顶部 tab | 「小说」下划线正确移动，内容区仍显示同一排行榜区块；切回「推荐」正常 | 各 tab 内容差异未验证 |

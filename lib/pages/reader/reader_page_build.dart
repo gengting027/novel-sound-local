@@ -1222,7 +1222,7 @@ class _ReaderMiniWindowBar extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 10, right: 6),
                         child: Text(
-                          title.trim().isNotEmpty ? title : '什锦铺',
+                          title.trim().isNotEmpty ? title : '阅读',
                           key: const Key('reader-mini-window-title'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

@@ -1,0 +1,40 @@
+name: Signing key bootstrap
+
+# One-shot helper: mints the repo's release signing identity and hands it back
+# as a short-lived artifact so it can be stored as repository secrets. It never
+# prints the password or the keystore, only the (public) certificate digest.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keygen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Generate the release keystore
+        run: |
+          set -euo pipefail
+          umask 077
+          PW="$(openssl rand -hex 16)"
+          keytool -genkeypair -noprompt \
+            -keystore release.jks -alias fqapp \
+            -keyalg RSA -keysize 4096 -validity 10950 \
+            -storepass "$PW" -keypass "$PW" \
+            -dname "CN=Yuedu, OU=Android, O=Yuedu, L=Beijing, ST=Beijing, C=CN"
+          FP="$(keytool -exportcert -keystore release.jks -storepass "$PW" -alias fqapp | sha256sum | cut -d ' ' -f 1)"
+          {
+            printf 'alias=fqapp\n'
+            printf 'password=%s\n' "$PW"
+            printf 'fingerprint=%s\n' "$FP"
+            printf 'keystore_b64=%s\n' "$(base64 -w0 release.jks)"
+          } > bundle.txt
+          printf 'Certificate SHA-256: %s\n' "$FP"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: signing-bundle
+          path: bundle.txt
+          retention-days: 1
+          if-no-files-found: error

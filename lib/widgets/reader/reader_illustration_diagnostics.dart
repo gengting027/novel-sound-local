@@ -52,7 +52,7 @@ Future<String> illustrationDiagnostics({
           if (resizedKey != null) _cacheEntry(cache, resizedKey, '缩放缓存'),
         ]);
   return [
-    '什锦铺插图诊断',
+    '阅读插图诊断',
     '版本：${AppBuildInfo.label}',
     '平台：${Platform.operatingSystem}',
     '阶段：$stage',

@@ -237,7 +237,7 @@ class DesktopPlatform with WindowListener {
           size: resolved.size,
           minimumSize: minSize,
           center: resolved.position == null,
-          title: '什锦铺',
+          title: '阅读',
           titleBarStyle: isMacOSDesktop
               ? TitleBarStyle.normal
               : TitleBarStyle.hidden,

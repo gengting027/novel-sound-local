@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/images/app_logo.webp" width="120" alt="什锦铺">
+  <img src="assets/images/app_logo.webp" width="120" alt="阅读">
 </p>
 
-<h1 align="center">什锦铺</h1>
+<h1 align="center">阅读</h1>
 
 <p align="center">
   <strong>让阅读和追剧，简单一点。</strong><br>
@@ -24,7 +24,7 @@
 
 ---
 
-什锦铺是一款支持 **安卓和 Windows** 的开源阅读与影音应用。在线看故事，也能导入自己的电子书，把喜欢的作品和进度留在书架里。
+阅读是一款支持 **安卓和 Windows** 的开源阅读与影音应用。在线看故事，也能导入自己的电子书，把喜欢的作品和进度留在书架里。
 
 ## 主要功能
 
@@ -128,21 +128,21 @@ prepend:
 
 ### 🤝 QQ 交流群
 
-欢迎加入 **什锦铺** 交流群，分享使用心得、交流问题。用 QQ 扫码，或搜索群号 **726870896** 加入。
+欢迎加入 **阅读** 交流群，分享使用心得、交流问题。用 QQ 扫码，或搜索群号 **726870896** 加入。
 
 <p align="center">
   <a href=".github/qq-group.jpg">
-    <img src=".github/qq-group.jpg" width="320" alt="QQ 交流群：什锦铺，群号 726870896">
+    <img src=".github/qq-group.jpg" width="320" alt="QQ 交流群：阅读，群号 726870896">
   </a>
 </p>
 
 ### ❤️ 赞助
 
-如果什锦铺让你的阅读和追剧更方便，欢迎点个 [⭐ Star](https://github.com/ch6vip/novel-sound/stargazers)。也可以通过[爱发电](https://afdian.com/a/ch6vip)、微信或支付宝请作者喝杯咖啡，支持后续更新。
+如果阅读让你的阅读和追剧更方便，欢迎点个 [⭐ Star](https://github.com/ch6vip/novel-sound/stargazers)。也可以通过[爱发电](https://afdian.com/a/ch6vip)、微信或支付宝请作者喝杯咖啡，支持后续更新。
 
 <p align="center">
   <a href=".github/wechat.png">
-    <img src=".github/wechat.png" width="640" alt="赞助什锦铺：微信支付和支付宝收款码">
+    <img src=".github/wechat.png" width="640" alt="赞助阅读：微信支付和支付宝收款码">
   </a>
 </p>
 
@@ -150,7 +150,7 @@ prepend:
 
 ## 👥 贡献者
 
-感谢每一位参与改进什锦铺的朋友。
+感谢每一位参与改进阅读的朋友。
 
 <a href="https://github.com/ch6vip/novel-sound/graphs/contributors">
   <img src=".github/contributors.svg" alt="贡献者">
@@ -162,7 +162,7 @@ prepend:
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=ch6vip%2Fnovel-sound&type=date&theme=dark&legend=top-left">
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=ch6vip%2Fnovel-sound&type=date&legend=top-left">
-    <img src="https://api.star-history.com/chart?repos=ch6vip%2Fnovel-sound&type=date&legend=top-left" alt="什锦铺 Star History">
+    <img src="https://api.star-history.com/chart?repos=ch6vip%2Fnovel-sound&type=date&legend=top-left" alt="阅读 Star History">
   </picture>
 </a>
 

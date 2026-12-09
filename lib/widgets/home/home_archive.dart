@@ -80,7 +80,7 @@ const ColorFilter einkCoverFilter = ColorFilter.matrix(<double>[
   0, 0, 0, 1, 0, //
 ]);
 
-/// 一行等宽编号（`SHIJINPU / STORY ARCHIVE`、`NO.001`、`NOV-12048`）。
+/// 一行等宽编号（`READING / STORY ARCHIVE`、`NO.001`、`NOV-12048`）。
 class HomeCode extends StatelessWidget {
   const HomeCode(this.text, {super.key, this.size = 9, this.color, this.align});
 

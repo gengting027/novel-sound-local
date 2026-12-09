@@ -64,8 +64,8 @@ class AboutPage extends StatelessWidget {
         const _AboutHeading(),
         const SizedBox(height: 16),
         Text(
-          '什锦铺把小说、短剧、漫剧、漫画和听书聚到一起。'
-          '所有签名与解密都在你的手机本地完成，不依赖第三方服务。',
+          '阅读是一款离线优先的小说阅读器，支持导入电子书、管理书库与同步阅读进度。'
+          '所有数据都在你的手机本地处理，不依赖第三方服务。',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: mobile ? palette.muted : scheme.onSurfaceVariant,
             height: 1.7,
@@ -245,10 +245,10 @@ class _AboutInfoCard extends StatelessWidget {
             subtitle: 'GPL-3.0 与第三方组件许可',
             onTap: () => showLicensePage(
               context: context,
-              applicationName: '什锦铺',
+              applicationName: '阅读',
               applicationVersion: AboutPage.versionText,
               applicationLegalese:
-                  '什锦铺基于 GPL-3.0 协议开源，第三方组件遵循其各自的许可协议。'
+                  '阅读基于 GPL-3.0 协议开源，第三方组件遵循其各自的许可协议。'
                   'Wenku8 Flutter 界面来源与许可文本见 assets/licenses/wenku8。',
             ),
           ),
@@ -432,7 +432,7 @@ class _AboutHeading extends StatelessWidget {
     return Column(
       children: [
         AppText(
-          '什锦铺',
+          '阅读',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 22,
