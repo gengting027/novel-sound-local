@@ -298,8 +298,9 @@ class ImportedBookStore {
       final cover = parsed.cover;
       if (cover != null) {
         final name = 'cover.${cover.extension}';
-        await File('${staging.path}${Platform.pathSeparator}$name')
-            .writeAsBytes(cover.bytes, flush: true);
+        await File(
+          '${staging.path}${Platform.pathSeparator}$name',
+        ).writeAsBytes(cover.bytes, flush: true);
         coverFile = name;
       }
       if (parsed.format == 'epub') {
@@ -333,12 +334,13 @@ class ImportedBookStore {
         chapters: chapters,
         chapterFiles: files,
       );
-      await File('${staging.path}${Platform.pathSeparator}book.json')
-          .writeAsString(
-            jsonEncode(book._toManifest()),
-            encoding: utf8,
-            flush: true,
-          );
+      await File(
+        '${staging.path}${Platform.pathSeparator}book.json',
+      ).writeAsString(
+        jsonEncode(book._toManifest()),
+        encoding: utf8,
+        flush: true,
+      );
       await staging.rename(target.path);
       // A re-import can reuse an id; never let that read a stale catalogue.
       _chapterManifests.remove(bookId);
@@ -430,8 +432,9 @@ class ImportedBookStore {
       bookId,
     ].join(Platform.pathSeparator);
     final manifest = jsonDecode(
-      await File('$directory${Platform.pathSeparator}book.json')
-          .readAsString(encoding: utf8),
+      await File(
+        '$directory${Platform.pathSeparator}book.json',
+      ).readAsString(encoding: utf8),
     );
     if (manifest is! Map ||
         manifest['id'] != bookId ||

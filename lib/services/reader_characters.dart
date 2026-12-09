@@ -277,8 +277,9 @@ class ReaderCharacterStore extends ChangeNotifier {
     }
     final name = value.name.trim();
     if (name.isEmpty) throw const FormatException('人物姓名不能为空');
-    if (characters(value.workKey)
-        .any((old) => old.id != value.id && old.name == name)) {
+    if (characters(
+      value.workKey,
+    ).any((old) => old.id != value.id && old.name == name)) {
       throw const FormatException('该作品已有同名人物');
     }
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -360,9 +361,9 @@ class ReaderCharacterStore extends ChangeNotifier {
     for (final candidate in candidates) {
       final name = candidate['name'];
       if (name is! String || name.trim().isEmpty) continue;
-      final old = characters(workKey)
-          .where((item) => item.name == name.trim())
-          .firstOrNull;
+      final old = characters(
+        workKey,
+      ).where((item) => item.name == name.trim()).firstOrNull;
       final aliases = candidate['aliases'];
       await putCharacter(
         ReaderCharacter({

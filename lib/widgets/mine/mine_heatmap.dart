@@ -87,8 +87,9 @@ class _MineHeatmapState extends State<MineHeatmap> {
                           _weekdays[weekday],
                           textAlign: TextAlign.center,
                           textScaler: TextScaler.noScaling,
-                          style: ArchiveDesign.codeStyle(context)
-                              .copyWith(fontSize: 9.5),
+                          style: ArchiveDesign.codeStyle(
+                            context,
+                          ).copyWith(fontSize: 9.5),
                         ),
                       ),
                   for (var index = 0; index < dates.length; index++)

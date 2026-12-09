@@ -85,8 +85,9 @@ void main() {
     expect(withProgress.detailLine, '第2章 · 共9章');
 
     expect(
-      ArchiveShelfEntry(item: _item(author: '', creationStatus: 0))
-          .subtitleLine,
+      ArchiveShelfEntry(
+        item: _item(author: '', creationStatus: 0),
+      ).subtitleLine,
       '已完结',
     );
   });

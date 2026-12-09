@@ -84,8 +84,9 @@ void main() {
         tester,
         MaterialApp(
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(disableAnimations: true, highContrast: true),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: true, highContrast: true),
             child: PerformanceScope(
               preferences: const PerformancePreferences(enabled: true),
               explicitReduceMotion: true,

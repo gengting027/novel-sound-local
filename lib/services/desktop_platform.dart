@@ -1121,8 +1121,9 @@ class DesktopPlatform with WindowListener {
           throw PlatformException(code: 'file_size', message: '字体不能超过 32 MB');
         }
         final root = await getApplicationSupportDirectory();
-        final fonts = await Directory('${root.path}/fonts')
-            .create(recursive: true);
+        final fonts = await Directory(
+          '${root.path}/fonts',
+        ).create(recursive: true);
         final target = File(
           '${fonts.path}/${DateTime.now().microsecondsSinceEpoch}-${_safeName(file.name)}',
         );
@@ -1407,8 +1408,9 @@ class DesktopPlatform with WindowListener {
         ).join();
         final name =
             'part-${DateTime.now().microsecondsSinceEpoch}-$suffix.json';
-        await File('${root.path}/$name')
-            .writeAsBytes(args['bytes'] as Uint8List, flush: true);
+        await File(
+          '${root.path}/$name',
+        ).writeAsBytes(args['bytes'] as Uint8List, flush: true);
         return name;
       case 'readFanqieCapturePart':
         final name = args['name'] as String;
@@ -1550,20 +1552,22 @@ String _decodeGb18030Windows(Uint8List bytes) {
 
 typedef _IconvOpenNative = Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>);
 typedef _IconvOpenDart = Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>);
-typedef _IconvNative = IntPtr Function(
-  Pointer<Void>,
-  Pointer<Pointer<Uint8>>,
-  Pointer<IntPtr>,
-  Pointer<Pointer<Uint8>>,
-  Pointer<IntPtr>,
-);
-typedef _IconvDart = int Function(
-  Pointer<Void>,
-  Pointer<Pointer<Uint8>>,
-  Pointer<IntPtr>,
-  Pointer<Pointer<Uint8>>,
-  Pointer<IntPtr>,
-);
+typedef _IconvNative =
+    IntPtr Function(
+      Pointer<Void>,
+      Pointer<Pointer<Uint8>>,
+      Pointer<IntPtr>,
+      Pointer<Pointer<Uint8>>,
+      Pointer<IntPtr>,
+    );
+typedef _IconvDart =
+    int Function(
+      Pointer<Void>,
+      Pointer<Pointer<Uint8>>,
+      Pointer<IntPtr>,
+      Pointer<Pointer<Uint8>>,
+      Pointer<IntPtr>,
+    );
 typedef _IconvCloseNative = Int32 Function(Pointer<Void>);
 typedef _IconvCloseDart = int Function(Pointer<Void>);
 typedef _ErrnoNative = Pointer<Int32> Function();

@@ -34,8 +34,9 @@ Widget _host(Widget child) => MaterialApp(
   builder: (context, child) => PerformanceScope(
     preferences: const PerformancePreferences(enabled: true),
     child: MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(disableAnimations: true, highContrast: true),
+      data: MediaQuery.of(
+        context,
+      ).copyWith(disableAnimations: true, highContrast: true),
       child: child!,
     ),
   ),
@@ -313,26 +314,32 @@ void main() {
       await dir.delete(recursive: true);
     });
 
-    test('serialized add/remove, book isolation, plaintext reopen and notification', () async {
-      await Future.wait([
-        store.add(_at(2)),
-        store.add(_at(1)),
-        store.add(_at(3, bookId: 'other')),
-      ]);
-      expect((await store.loadBook('book')).map((m) => m.sourceOffset), [2, 1]);
-      expect(store.changes.value, 3);
-      await store.remove(_at(1).key);
-      expect(store.changes.value, 4);
-      await box.close();
-      // Reopen through the original plaintext box without a platform key channel.
-      box = await Hive.openBox<dynamic>('reader_bookmarks_v1');
-      expect((await store.loadBook('book')).single.sourceOffset, 2);
-      final reopened = ReaderBookmarkStore(hive: Hive);
-      addTearDown(reopened.changes.dispose);
-      expect((await reopened.loadBook('other')).single.sourceOffset, 3);
-      expect(await Hive.boxExists('reader_bookmarks_v1'), isTrue);
-      expect(await Hive.boxExists('reader_bookmarks_v1_enc'), isFalse);
-    });
+    test(
+      'serialized add/remove, book isolation, plaintext reopen and notification',
+      () async {
+        await Future.wait([
+          store.add(_at(2)),
+          store.add(_at(1)),
+          store.add(_at(3, bookId: 'other')),
+        ]);
+        expect((await store.loadBook('book')).map((m) => m.sourceOffset), [
+          2,
+          1,
+        ]);
+        expect(store.changes.value, 3);
+        await store.remove(_at(1).key);
+        expect(store.changes.value, 4);
+        await box.close();
+        // Reopen through the original plaintext box without a platform key channel.
+        box = await Hive.openBox<dynamic>('reader_bookmarks_v1');
+        expect((await store.loadBook('book')).single.sourceOffset, 2);
+        final reopened = ReaderBookmarkStore(hive: Hive);
+        addTearDown(reopened.changes.dispose);
+        expect((await reopened.loadBook('other')).single.sourceOffset, 3);
+        expect(await Hive.boxExists('reader_bookmarks_v1'), isTrue);
+        expect(await Hive.boxExists('reader_bookmarks_v1_enc'), isFalse);
+      },
+    );
 
     test(
       'cap refuses new records but permits same-anchor update; never evicts',

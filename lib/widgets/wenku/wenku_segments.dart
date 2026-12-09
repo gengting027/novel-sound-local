@@ -77,8 +77,9 @@ class AppGlassSegments<T extends Object> extends StatelessWidget {
           child is Text ? child.data ?? '' : '',
       ];
       final textOnly = children.values.every((child) => child is Text);
-      final textStyle = DefaultTextStyle.of(context).style
-          .copyWith(fontSize: 14, height: 1.4, color: foregroundColor);
+      final textStyle = DefaultTextStyle.of(
+        context,
+      ).style.copyWith(fontSize: 14, height: 1.4, color: foregroundColor);
       // Reserve the package pill's complete bulge, including two-item selectors.
       final growth = pillStyle.growHeight;
       final gutter = math

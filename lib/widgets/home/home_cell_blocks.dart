@@ -70,10 +70,8 @@ String homeRankId(HomeCell cell) => cell.id;
 ///
 /// Injected so the block stays testable; the page wires it to
 /// `ApiClient.rankBoard`.
-typedef HomeRankLoader = Future<List<MediaItem>> Function(
-  String rankId,
-  int algo,
-);
+typedef HomeRankLoader =
+    Future<List<MediaItem>> Function(String rankId, int algo);
 
 /// `RankCellV3`(511) entry point for the renderer registry.
 Widget buildRankCell(

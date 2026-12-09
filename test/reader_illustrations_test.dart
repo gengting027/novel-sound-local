@@ -641,8 +641,9 @@ void main() {
         expect(store.entry!['textOffset'], newOffset);
         expect(store.entry!['positionVersion'], 2);
         expect(
-          ChapterContent.fromCacheText(cache.content[_bookId]!['first']!)
-              .images,
+          ChapterContent.fromCacheText(
+            cache.content[_bookId]!['first']!,
+          ).images,
           hasLength(2),
         );
         if (mode == 'paged') {

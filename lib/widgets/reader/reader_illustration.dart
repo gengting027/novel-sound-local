@@ -17,9 +17,8 @@ import 'eink_image_provider.dart';
 import 'heif_illustration_provider.dart';
 import 'reader_illustration_diagnostics.dart';
 
-typedef ReaderImageProviderFactory = ImageProvider<Object> Function(
-  ChapterImage image,
-);
+typedef ReaderImageProviderFactory =
+    ImageProvider<Object> Function(ChapterImage image);
 
 class ReaderIllustrationBookScope extends InheritedWidget {
   const ReaderIllustrationBookScope({
@@ -331,8 +330,9 @@ class _ReaderIllustrationState extends State<ReaderIllustration> {
       if (mounted) setState(() => _copying = false);
     }
     if (mounted) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

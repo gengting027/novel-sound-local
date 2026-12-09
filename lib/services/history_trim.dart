@@ -80,9 +80,9 @@ extension _HistoryTrim on LibraryStore {
       }
       if (imported.length > LibraryStore._importedHistoryCap) {
         imported.sort(
-          (a, b) =>
-              LibraryStore._historyTime(a.value)
-                  .compareTo(LibraryStore._historyTime(b.value)),
+          (a, b) => LibraryStore._historyTime(
+            a.value,
+          ).compareTo(LibraryStore._historyTime(b.value)),
         );
         final doomed = [
           for (final entry in imported.take(

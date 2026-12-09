@@ -300,8 +300,10 @@ abstract final class WenkuTheme {
         scaffoldBackgroundColor: scheme.surface,
       ),
       splashFactory: InkRipple.splashFactory,
-      textTheme: ThemeData(brightness: requestedBrightness).textTheme
-          .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
+      textTheme: ThemeData(brightness: requestedBrightness).textTheme.apply(
+        bodyColor: scheme.onSurface,
+        displayColor: scheme.onSurface,
+      ),
       dividerColor: dark ? ArchiveDesign.darkOutline : hairline,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

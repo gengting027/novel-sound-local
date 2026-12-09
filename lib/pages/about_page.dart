@@ -113,8 +113,9 @@ class AboutPage extends StatelessWidget {
   /// 版本行点按：把版本号写进剪贴板，并用 SnackBar 明示已复制。
   static void _copyVersion(BuildContext context) {
     unawaited(Clipboard.setData(ClipboardData(text: AppBuildInfo.label)));
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('已复制版本号')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('已复制版本号')));
   }
 
   /// 微信赞赏码弹窗：大图 + 一句扫码提示，点遮罩或「关闭」退出。
@@ -465,8 +466,9 @@ Future<void> _launchExternalUrl(BuildContext context, String url) async {
     // Report launch failures through the same visible fallback.
   }
   if (!launched && context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('无法打开链接')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('无法打开链接')));
   }
 }
 

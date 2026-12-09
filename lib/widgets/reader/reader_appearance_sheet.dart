@@ -326,8 +326,9 @@ class _ReaderAppearanceSheetState
       await _deleteUnusedBackgroundImage(previousPath);
     } catch (_) {
       if (mounted && !_closing) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(const SnackBar(content: Text('图片导入失败')));
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(const SnackBar(content: Text('图片导入失败')));
       }
     }
   }

@@ -95,9 +95,11 @@ void main() {
         // Switching to webdav-compat must not inherit TLS bypass by default.
         expect(service.configFor('webdav-compat')['allowInsecureTls'], isNull);
 
-        final persisted = jsonDecode(
-          flutterSecureValues['fqapp.multi-device-sync.config.v1']!,
-        ) as Map<String, dynamic>;
+        final persisted =
+            jsonDecode(
+                  flutterSecureValues['fqapp.multi-device-sync.config.v1']!,
+                )
+                as Map<String, dynamic>;
         expect(persisted['allowInsecureTls'], 'true');
 
         await service.sync();

@@ -95,14 +95,16 @@ class CoalescedSyncWork {
     _dirty = true;
     if (_queued) return;
     _queued = true;
-    enqueue(() async {
-      _dirty = false;
-      try {
-        await run();
-      } finally {
-        _queued = false;
-        if (_dirty) request();
-      }
-    }).ignore(); // The owner reports capture failures; notifications have no waiter.
+    enqueue(
+      () async {
+        _dirty = false;
+        try {
+          await run();
+        } finally {
+          _queued = false;
+          if (_dirty) request();
+        }
+      },
+    ).ignore(); // The owner reports capture failures; notifications have no waiter.
   }
 }

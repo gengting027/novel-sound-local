@@ -69,8 +69,9 @@ class ReadingRhythmChart extends StatelessWidget {
     );
     final maximum = _axisMaximum([...visibleMinutes, ...visibleAverages]);
     final scheme = Theme.of(context).colorScheme;
-    final labelStyle = ArchiveDesign.codeStyle(context)
-        .copyWith(fontSize: 10, letterSpacing: 0);
+    final labelStyle = ArchiveDesign.codeStyle(
+      context,
+    ).copyWith(fontSize: 10, letterSpacing: 0);
     final selectedValue = count == 0
         ? '尚未记录'
         : '${_dateLabel(dates[selected])}，${_durationLabel(minutes[selected])}';

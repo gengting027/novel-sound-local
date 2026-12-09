@@ -538,9 +538,9 @@ class _ReaderFindPanelState extends State<ReaderFindPanel> {
                             '第 ${match.paragraph + 1} 段 · ${index + 1}',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 5),

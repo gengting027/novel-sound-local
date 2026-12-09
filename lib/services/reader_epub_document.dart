@@ -295,16 +295,17 @@ class ReaderEpubDocumentStore {
         await file.parent.create(recursive: true);
         await file.writeAsBytes(entry.value, flush: true);
       }
-      await File('${temporary.path}${Platform.pathSeparator}publication.json')
-          .writeAsString(
-            jsonEncode({
-              'version': _version,
-              'sourceHash': sourceHash,
-              'resources': parsed.resources.keys.toList()..sort(),
-              'sections': sections.map((section) => section.toJson()).toList(),
-            }),
-            flush: true,
-          );
+      await File(
+        '${temporary.path}${Platform.pathSeparator}publication.json',
+      ).writeAsString(
+        jsonEncode({
+          'version': _version,
+          'sourceHash': sourceHash,
+          'resources': parsed.resources.keys.toList()..sort(),
+          'sections': sections.map((section) => section.toJson()).toList(),
+        }),
+        flush: true,
+      );
       if (await directory.exists()) await directory.rename(backup.path);
       try {
         await temporary.rename(directory.path);

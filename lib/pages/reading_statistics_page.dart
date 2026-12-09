@@ -154,8 +154,9 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
     if (!ImportedBookStore.isLocalBookId(item.id)) return;
     final opened = await openLocalBook(context, item);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('本地书籍文件不可用')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('本地书籍文件不可用')));
     }
   }
 

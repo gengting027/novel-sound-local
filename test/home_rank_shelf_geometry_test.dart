@@ -52,8 +52,9 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(size: surface, textScaler: scaler),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(size: surface, textScaler: scaler),
             child: Scaffold(body: child),
           ),
         ),
@@ -111,8 +112,9 @@ void main() {
           MaterialApp(
             home: Builder(
               builder: (context) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: const TextScaler.linear(1.8)),
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.8)),
                 child: Scaffold(
                   body: HomeRankShelf(
                     books: [book('r1', '榜书一'), book('r2', '榜书二')],

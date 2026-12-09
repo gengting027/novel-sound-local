@@ -241,8 +241,9 @@ class ReaderHighlightRuleStore extends ChangeNotifier {
     final ids = <String>{};
     for (final value in list) {
       if (value is! Map) throw const FormatException('规则必须是JSON对象');
-      var rule = ReaderHighlightRule(Map<String, dynamic>.from(value))
-          .normalized();
+      var rule = ReaderHighlightRule(
+        Map<String, dynamic>.from(value),
+      ).normalized();
       final error = rule.validationError;
       if (error != null) throw FormatException('${rule.name}：$error');
       if (rule.id.isEmpty || !ids.add(rule.id)) {
@@ -270,9 +271,9 @@ class ReaderHighlightRuleStore extends ChangeNotifier {
     return imported.length;
   }
 
-  String exportJson() =>
-      const JsonEncoder.withIndent('  ')
-          .convert(_rules.map((rule) => rule.toJson()).toList());
+  String exportJson() => const JsonEncoder.withIndent(
+    '  ',
+  ).convert(_rules.map((rule) => rule.toJson()).toList());
 
   Future<void> _persist() async {
     for (var i = 0; i < _rules.length; i++) {
@@ -336,8 +337,9 @@ class ReaderHighlightRuleStore extends ChangeNotifier {
           !_pictures.containsKey(svgKey) &&
           _pendingAssets.add('svg:$svgKey')) {
         try {
-          final escaped = const HtmlEscape(HtmlEscapeMode.attribute)
-              .convert(path);
+          final escaped = const HtmlEscape(
+            HtmlEscapeMode.attribute,
+          ).convert(path);
           final picture = await vg.loadPicture(
             SvgStringLoader(
               '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">'

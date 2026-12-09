@@ -335,9 +335,9 @@ class ShelfBookGridTile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.4,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       if (progress != null && progress!.isNotEmpty) ...[
@@ -455,8 +455,9 @@ class ShelfBookGridFailure extends StatelessWidget {
           onTap: onRetry,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface
-                  .withValues(alpha: .04),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: .04),
               border: Border.all(color: Theme.of(context).dividerColor),
               borderRadius: BorderRadius.circular(
                 AppStyleTokens.of(context).coverRadius,

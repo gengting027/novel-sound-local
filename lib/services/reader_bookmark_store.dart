@@ -121,23 +121,24 @@ class ReaderBookmarkStore {
 
   Future<List<ReaderBookmark>> backupSnapshot() => _snapshot(null);
 
-  Future<List<ReaderBookmark>> _snapshot(String? bookId) =>
-      _serialize((box) async {
-        final records = <ReaderBookmark>[];
-        for (final raw in box.values) {
-          final record = ReaderBookmark.fromMap(raw);
-          if (record == null) {
-            // Preserve corrupt data for recovery; do not present it as an empty box.
-            throw const FormatException('书签记录无法读取');
-          }
-          if (bookId == null || record.bookId == bookId) records.add(record);
-        }
-        records.sort((a, b) {
-          final order = b.createdAt.compareTo(a.createdAt);
-          return order == 0 ? a.key.compareTo(b.key) : order;
-        });
-        return List.unmodifiable(records);
-      });
+  Future<List<ReaderBookmark>> _snapshot(String? bookId) => _serialize((
+    box,
+  ) async {
+    final records = <ReaderBookmark>[];
+    for (final raw in box.values) {
+      final record = ReaderBookmark.fromMap(raw);
+      if (record == null) {
+        // Preserve corrupt data for recovery; do not present it as an empty box.
+        throw const FormatException('书签记录无法读取');
+      }
+      if (bookId == null || record.bookId == bookId) records.add(record);
+    }
+    records.sort((a, b) {
+      final order = b.createdAt.compareTo(a.createdAt);
+      return order == 0 ? a.key.compareTo(b.key) : order;
+    });
+    return List.unmodifiable(records);
+  });
 
   Future<int> mergeBackup(
     Iterable<ReaderBookmark> records, {

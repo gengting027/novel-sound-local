@@ -289,8 +289,9 @@ class ArchiveRegistration extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     foregroundPainter: AppStyleTokens.of(context).showDecorativeCodes
         ? _RegistrationPainter(
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: .5),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: .5),
             inset: inset,
           )
         : null,

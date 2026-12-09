@@ -490,9 +490,9 @@ void main() {
         expect(store.groups.values, isNot(contains('在读')));
         expect(notifications, 0, reason: 'a failed write must not notify');
         final box = Hive.box<dynamic>(ShelfGroupStore.boxName);
-        final stored = jsonDecode(
-          box.get(ShelfGroupStore.documentKey) as String,
-        ) as Map<String, dynamic>;
+        final stored =
+            jsonDecode(box.get(ShelfGroupStore.documentKey) as String)
+                as Map<String, dynamic>;
         expect(stored, before);
 
         // The failed write does not poison the serialized queue.

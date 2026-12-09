@@ -183,12 +183,9 @@ class TextReplacementEngine {
     }
     TextReplacementResult result;
     try {
-      final changes = await _run(
-        source,
-        chapterTitle,
-        snapshot.rules,
-        cancellation,
-      ) as Map<int, (String, TextOffsetMap)>;
+      final changes =
+          await _run(source, chapterTitle, snapshot.rules, cancellation)
+              as Map<int, (String, TextOffsetMap)>;
       if (cancellation?.cancelled == true) return original();
       result = TextReplacementResult(
         source: source,

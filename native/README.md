@@ -2,7 +2,7 @@
 
 本目录是项目自行实现的 CENC MP4 流式解密库，替代之前只有二进制的外部依赖。
 Android 仍加载 `libshortplay_crypto.so`，保留 `com.example.shortplay.CryptoNative` 的 JNI 接口；
-`fqapi_core` 继续提供 CDN URL 和 16 字节内容密钥，ExoPlayer 按文件偏移读取解密后的 MP4。
+当前本地小说阅读器不播放在线媒体，这份实现只作为可复用组件保留，不参与阅读链路。
 
 ## 实现与范围
 
@@ -32,9 +32,6 @@ Android 仍加载 `libshortplay_crypto.so`，保留 `com.example.shortplay.Crypt
 Gradle `externalNativeBuild` 使用本目录 [CMakeLists.txt](CMakeLists.txt)，
 固定 NDK `28.2.13676358`、CMake `3.22.1`，自动生成并打包两个 ABI 的 crypto 库。
 共享库显式设置 `max-page-size=16384` 和 `common-page-size=16384`，未增加运行时共享库依赖。
-核心库 `libfqapi_core.so` 从 `prebuilt/core/` 的对应 Android 成品直接复制，
-与 C 库一起打包；两者互不依赖。
-
 升级旧工作区时，把 `android/app/src/main/jniLibs/` 下两个 ABI 目录里的 `libshortplay_crypto.so`
 备份到 `jniLibs` 之外。预编译旧库与 CMake 产物不能同时打包，Gradle 会提示清理旧输入。
 JNI 方法名保留，但网络回调增加了长度探测和分两步准备/连接请求，必须将 Kotlin 与新库一起构建。

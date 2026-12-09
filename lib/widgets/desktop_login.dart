@@ -15,8 +15,9 @@ class DesktopLogin extends StatefulWidget {
   static Future<void> _initialize() => _initializing ??=
       (() async {
         final root = await getApplicationSupportDirectory();
-        final profile = await Directory('${root.path}/webview')
-            .create(recursive: true);
+        final profile = await Directory(
+          '${root.path}/webview',
+        ).create(recursive: true);
         await WebviewController.initializeEnvironment(
           userDataPath: profile.path,
         );

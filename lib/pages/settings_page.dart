@@ -282,8 +282,9 @@ class _SettingsPageState extends State<SettingsPage> {
       await setAppAppearance(mode: mode, eink: eink);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('外观已更新，但未能保存')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('外观已更新，但未能保存')));
       }
     }
   }
@@ -343,8 +344,9 @@ class _SettingsPageState extends State<SettingsPage> {
             await TabletPreferences.instance.setEnabled(value);
           } catch (_) {
             if (context.mounted) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(const SnackBar(content: Text('平板模式保存失败，请重试')));
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('平板模式保存失败，请重试')));
             }
           }
         },
@@ -377,8 +379,9 @@ class _SettingsPageState extends State<SettingsPage> {
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('OLED 纯黑已更新，但未能保存')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('OLED 纯黑已更新，但未能保存')));
       }
     }
   }
@@ -439,13 +442,15 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       await action();
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('已清空')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('已清空')));
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('清空失败，请重试')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('清空失败，请重试')));
       }
     }
   }

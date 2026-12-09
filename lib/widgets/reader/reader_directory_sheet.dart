@@ -642,8 +642,9 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
 
   void _message(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _showTitle(String title) => showDialog<void>(
@@ -1434,8 +1435,9 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
         }
         text = output.toString();
       } else {
-        text = const JsonEncoder.withIndent('  ')
-            .convert(bookmarks.map((item) => item.toMap()).toList());
+        text = const JsonEncoder.withIndent(
+          '  ',
+        ).convert(bookmarks.map((item) => item.toMap()).toList());
       }
       final target = await const PlatformTxtSink().saveText(
         fileName: 'bookmark-$safeName.${markdown ? 'md' : 'json'}',

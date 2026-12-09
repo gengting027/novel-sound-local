@@ -87,47 +87,45 @@ class ReaderStatusBar extends StatelessWidget {
   }
 
   // Starting/stopping narration must not resize the viewport mid-page-turn.
-  Widget _statusLine(BuildContext context, String time, TextStyle textStyle) =>
-      SizedBox(
-        height:
-            MediaQuery.textScalerOf(context)
-                .scale(20)
-                .clamp(20, double.infinity) +
-            12,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Row(
-            children: [
-              Expanded(child: _clockLine(time, textStyle)),
-              if (playerControl != null)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.65,
-                  ),
-                  child: playerControl,
-                )
-              else if (!compact && !paged)
-                Flexible(
-                  child: _progressText(
-                    Text(
-                      '${chapterIndex + 1} / $chapterCount 章',
-                      style: textStyle,
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: _progressText(
-                  Text(
-                    '全书 ${(progress.clamp(0, 1) * 100).toStringAsFixed(1)}%',
-                    key: const ValueKey('reader-progress'),
-                    textAlign: TextAlign.end,
-                    style: textStyle,
-                  ),
-                ),
+  Widget _statusLine(
+    BuildContext context,
+    String time,
+    TextStyle textStyle,
+  ) => SizedBox(
+    height:
+        MediaQuery.textScalerOf(context).scale(20).clamp(20, double.infinity) +
+        12,
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(child: _clockLine(time, textStyle)),
+          if (playerControl != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * 0.65,
               ),
-            ],
+              child: playerControl,
+            )
+          else if (!compact && !paged)
+            Flexible(
+              child: _progressText(
+                Text('${chapterIndex + 1} / $chapterCount 章', style: textStyle),
+              ),
+            ),
+          Expanded(
+            child: _progressText(
+              Text(
+                '全书 ${(progress.clamp(0, 1) * 100).toStringAsFixed(1)}%',
+                key: const ValueKey('reader-progress'),
+                textAlign: TextAlign.end,
+                style: textStyle,
+              ),
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   // Keep the footer's geometry so opening the controls cannot repaginate text.
   Widget _progressText(Widget child) => Visibility(

@@ -246,10 +246,9 @@ void main() {
     expect(decoded.backup.history.single['id'], 'legacy');
     expect(decoded.removedShelf, isEmpty);
     expect(
-      WebDavSyncDocument.decode(original.backup.encode())
-          .backup
-          .history
-          .single['id'],
+      WebDavSyncDocument.decode(
+        original.backup.encode(),
+      ).backup.history.single['id'],
       'legacy',
     );
     raw['removedShelf'] = [];
@@ -884,10 +883,9 @@ void main() {
         'chapter-2',
       );
       expect(
-        WebDavSyncDocument.decode(dav.public.bytes!)
-            .backup
-            .history
-            .single['chapterId'],
+        WebDavSyncDocument.decode(
+          dav.public.bytes!,
+        ).backup.history.single['chapterId'],
         'chapter-2',
       );
     });
@@ -919,8 +917,9 @@ void main() {
           {'local_100_abcd', '123', 'cloud'},
         );
         expect(
-          WebDavSyncDocument.decode(dav.public.bytes!).backup.shelf
-              .map((record) => record.item.id),
+          WebDavSyncDocument.decode(
+            dav.public.bytes!,
+          ).backup.shelf.map((record) => record.item.id),
           ['cloud'],
         );
       },
@@ -970,12 +969,9 @@ void main() {
           'journal PUT',
         ]);
         expect(
-          WebDavSyncDocument.decode(dav.public.bytes!)
-              .backup
-              .shelf
-              .single
-              .item
-              .id,
+          WebDavSyncDocument.decode(
+            dav.public.bytes!,
+          ).backup.shelf.single.item.id,
           'local',
         );
       },
@@ -1048,9 +1044,9 @@ void main() {
           {'local-only', 'cloud-only'},
         );
         expect(
-          WebDavSyncDocument.decode(dav.public.bytes!).backup.shelf
-              .map((record) => record.item.id)
-              .toSet(),
+          WebDavSyncDocument.decode(
+            dav.public.bytes!,
+          ).backup.shelf.map((record) => record.item.id).toSet(),
           {'local-only', 'cloud-only'},
         );
       },
@@ -1591,8 +1587,9 @@ Future<void> _expectManualSyncPreservesHistory(
     await LibraryStore.instance.removeHistoryEntry('retained-2', 'book');
     await service.sync();
     expect(service.status, '同步完成');
-    final ids = WebDavSyncDocument.decode(dav.public.bytes!).backup.history
-        .map((row) => row['id']);
+    final ids = WebDavSyncDocument.decode(
+      dav.public.bytes!,
+    ).backup.history.map((row) => row['id']);
     expect(ids, hasLength(100));
     expect(ids, containsAll(['retained-1', 'retained-101']));
     expect(ids, isNot(contains('retained-2')));

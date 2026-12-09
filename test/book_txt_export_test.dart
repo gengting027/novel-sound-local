@@ -279,7 +279,8 @@ void main() {
     test('a private target is labelled as such', () async {
       final sink = _RecordingSink()
         ..overrideTarget = const ExportTarget(
-          path: '/storage/emulated/0/Android/data/com.fqapp.fqapp/files/Download/书.txt',
+          path:
+              '/storage/emulated/0/Android/data/com.fqapp.fqapp/files/Download/书.txt',
           isPublic: false,
         );
       final export = BookTxtExport(

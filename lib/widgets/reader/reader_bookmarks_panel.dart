@@ -490,9 +490,9 @@ class _ReaderBookmarksPanelState extends State<ReaderBookmarksPanel> {
                           records == null ? '本地书签' : '本书 ${records.length} 条记录',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         if (_loading) ...[
@@ -579,9 +579,9 @@ class _ReaderBookmarksPanelState extends State<ReaderBookmarksPanel> {
                                               '本地书签',
                                               style: TextStyle(
                                                 fontSize: 11,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
                                               ),
                                             ),
                                           ],

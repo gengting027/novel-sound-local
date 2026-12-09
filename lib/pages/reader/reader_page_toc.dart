@@ -134,8 +134,9 @@ extension _ReaderToc on _ReaderPageState {
       chapterId: chapter.itemId,
     );
     if (text == null) return null;
-    final content = ChapterContent.fromCacheText(text)
-        .withoutLeadingTitle(chapter.title);
+    final content = ChapterContent.fromCacheText(
+      text,
+    ).withoutLeadingTitle(chapter.title);
     if (content.isEmpty) return null;
     final count = content.blocks
         .where(

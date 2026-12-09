@@ -257,15 +257,17 @@ void main() {
   test(
     'file validation rejects malformed final records before any writes',
     () async {
-      final json = jsonDecode(
-        LibraryBackup.capture(
-          shelf: [],
-          history: [
-            {'id': 'valid', 'kind': 'book'},
-          ],
-          watched: {},
-        ).encodeAsText(),
-      ) as Map<String, dynamic>;
+      final json =
+          jsonDecode(
+                LibraryBackup.capture(
+                  shelf: [],
+                  history: [
+                    {'id': 'valid', 'kind': 'book'},
+                  ],
+                  watched: {},
+                ).encodeAsText(),
+              )
+              as Map<String, dynamic>;
       json['shelf'] = [
         {'id': 'valid', 'kind': 'book', 'addedAt': -1},
       ];

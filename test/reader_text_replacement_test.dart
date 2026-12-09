@@ -316,35 +316,38 @@ void main() {
       );
     },
   );
-  test('deleted paragraph keeps following fallback identity and scroll stays valid', () async {
-    final source = ChapterContent.fromPlainText('remove\nkeep');
-    final result = await TextReplacementEngine.instance.transform(
-      source: source,
-      chapterTitle: '',
-      snapshot: TextReplacementSnapshot(
-        enabled: true,
-        revision: 1,
-        rules: [
-          const TextReplacementRule(
-            id: '1',
-            pattern: 'remove',
-            replacement: '',
-          ),
-        ],
-      ),
-    );
-    final layout = ReaderChapterLayout(
-      title: '',
-      content: source,
-      spec: spec(),
-      replacement: result,
-    );
-    expect(layout.blocks[1].lines, isEmpty);
-    expect(layout.blocks[2].textId, -2);
-    expect(layout.scrollForTextOffset(0), isNonNegative);
-    expect(layout.pages, isNotEmpty);
-    expect(layout.displayOffsetForSource(3), layout.blocks[2].start);
-  });
+  test(
+    'deleted paragraph keeps following fallback identity and scroll stays valid',
+    () async {
+      final source = ChapterContent.fromPlainText('remove\nkeep');
+      final result = await TextReplacementEngine.instance.transform(
+        source: source,
+        chapterTitle: '',
+        snapshot: TextReplacementSnapshot(
+          enabled: true,
+          revision: 1,
+          rules: [
+            const TextReplacementRule(
+              id: '1',
+              pattern: 'remove',
+              replacement: '',
+            ),
+          ],
+        ),
+      );
+      final layout = ReaderChapterLayout(
+        title: '',
+        content: source,
+        spec: spec(),
+        replacement: result,
+      );
+      expect(layout.blocks[1].lines, isEmpty);
+      expect(layout.blocks[2].textId, -2);
+      expect(layout.scrollForTextOffset(0), isNonNegative);
+      expect(layout.pages, isNotEmpty);
+      expect(layout.displayOffsetForSource(3), layout.blocks[2].start);
+    },
+  );
 }
 
 class _DelayedReplacementEngine extends TextReplacementEngine {

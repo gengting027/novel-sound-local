@@ -39,11 +39,9 @@ HttpClient createWebDavHttpClient(
       endpoint != null &&
       endpoint.scheme == 'https' &&
       endpoint.host.isNotEmpty) {
-    client.badCertificateCallback = (
-      X509Certificate _,
-      String host,
-      int port,
-    ) => matchesWebDavTlsEndpoint(endpoint, host, port);
+    client.badCertificateCallback =
+        (X509Certificate _, String host, int port) =>
+            matchesWebDavTlsEndpoint(endpoint, host, port);
   }
   return client;
 }

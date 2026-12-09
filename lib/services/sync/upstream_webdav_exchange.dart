@@ -300,9 +300,9 @@ class UpstreamWebDavExchange {
                 record['source'] != ShelfIdentity.fanqie)
               record,
         ]..sort(
-          (a, b) =>
-              LibraryBackup.historyIdentity(a)
-                  .compareTo(LibraryBackup.historyIdentity(b)),
+          (a, b) => LibraryBackup.historyIdentity(
+            a,
+          ).compareTo(LibraryBackup.historyIdentity(b)),
         );
     final watchedIds = desired.watched.keys.toList()..sort();
     final backup = LibraryBackup.capture(

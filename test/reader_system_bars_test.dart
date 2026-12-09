@@ -248,8 +248,9 @@ void main() {
           tester,
           MaterialApp(
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(padding: padding, viewPadding: padding),
+              data: MediaQuery.of(
+                context,
+              ).copyWith(padding: padding, viewPadding: padding),
               child: child!,
             ),
             home: _reader(),
