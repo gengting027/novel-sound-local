@@ -75,19 +75,19 @@ class ShelfEmptyState extends StatelessWidget {
     context,
     icon: LucideIcons.book_open,
     title: '书架暂无书籍',
-    message: '去书城发现海量故事，随时随地畅读',
+    message: '导入 TXT / EPUB，或从 WebDAV 网盘下载',
     actions: [
       GlassPillButton(
         key: const Key('shelf-browse-button'),
-        icon: LucideIcons.compass,
-        label: '去书城找书',
+        icon: LucideIcons.arrow_down_doc,
+        label: '导入图书',
         onPressed: onBrowse,
       ),
       if (onCachedBooks != null)
         GlassTextButton(
           key: const Key('shelf-cached-books-button'),
           onPressed: onCachedBooks,
-          child: const AppText('查看已缓存'),
+          child: const AppText('从网盘下载'),
         ),
     ],
   );

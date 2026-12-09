@@ -256,18 +256,6 @@ extension _ReaderPageNavigation on _ReaderPageState {
     }
   }
 
-  Future<void> _shareBook() async {
-    if (widget.localOnly || _readerBookIsImported) return;
-    final outcome = await SharePlusLite.share(
-      title: widget.title,
-      text:
-          '${widget.title}\nhttps://fanqienovel.com/page/${Uri.encodeComponent(widget.bookId)}',
-    );
-    if (mounted && outcome == ShareLaunchOutcome.unavailable) {
-      _showMessage('暂时无法打开系统分享面板');
-    }
-  }
-
   Future<void> _showClassicMore() async {
     _pauseAutoTurn();
     _readerPanelOpen = true;
@@ -296,17 +284,13 @@ extension _ReaderPageNavigation on _ReaderPageState {
               author: snapshot.data?.author.name.isNotEmpty == true
                   ? snapshot.data!.author.name
                   : _shelfEntry.author,
-              onAuthor:
-                  _canOpenReaderAuthor &&
-                      snapshot.data?.author.id.trim().isNotEmpty == true
-                  ? () => Navigator.pop(sheetContext, snapshot.data!.author)
-                  : null,
+              onAuthor: null,
               cover: widget.cover,
               preset: preset,
               canBookmark:
                   !_loading && _progressReady && _chapterLayout != null,
               canSearch: _chapters.isNotEmpty,
-              canDetails: _canOpenReaderDetails,
+              canDetails: false,
             ),
           ),
         ),
@@ -314,10 +298,6 @@ extension _ReaderPageNavigation on _ReaderPageState {
     );
     if (!mounted) return;
     switch (action) {
-      case 'details':
-        await _openReaderDetails();
-      case BookAuthor author:
-        await _openReaderAuthor(author);
       case 'bookmarks':
         await _showBookmarks();
       case 'bookmark':

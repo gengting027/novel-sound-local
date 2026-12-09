@@ -50,7 +50,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
       _editing = false;
       _selected.clear();
     });
-    if (tab == 0) unawaited(_refreshUpdates());
+
   }
 
   void _showSnack(String message) {
@@ -121,7 +121,6 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
             sort: view.state.sort,
             reading: view.state.filter,
             source: view.state.source,
-            cachedAvailable: _cacheScanComplete,
             onSort: (value) => _persist(() => view.setSort(value)),
             onReading: (value) => _persist(() => view.setFilter(value)),
             onSource: (value) => _persist(() => view.setSource(value)),
@@ -187,16 +186,18 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
       case _MenuAction.importBook:
         await _importLocalBook();
       case _MenuAction.webdavBook:
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(builder: (_) => const WebDavBooksPage()),
-        );
-        if (mounted) _load();
-      case _MenuAction.cachedBooks:
-        _openCachedBooks();
+        await _openWebDavBooks();
       case _MenuAction.clearHistory:
         await _confirmClear();
     }
+  }
+
+  Future<void> _openWebDavBooks() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const WebDavBooksPage()),
+    );
+    if (mounted) _load();
   }
 
   Future<void> _importLocalBook() async {
@@ -219,144 +220,26 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     }
   }
 
-  void _openSearch() {
-    Navigator.push(
-      context,
-      SearchRoute.open<void>(context, builder: (_) => const SearchPage()),
-    );
-  }
-
-  /// 优先用缓存续读；未命中时保留离线阅读与详情页加载入口。
+  /// 打开书架条目：只有本地书（手动导入 / 网盘下载）能真正进阅读器。
   ///
-  /// 书旗离线缓存使用独立命名空间；未命中时仍进书旗详情，不进入番茄续读。
+  /// 旧版本留在书架 / 历史里的网络来源条目已经没有内容可读，点开给一句
+  /// 说明，而不是把用户带到已经删掉的详情页。
   Future<void> _open(MediaItem item, {bool importedResume = false}) async {
-    if (isShuqiItem(item)) {
-      if (await _openCached(item) || !mounted) return;
-      if (await openRecentBook(
-        context,
-        item,
-        cache: widget.cacheStore,
-        readerStore: widget.readerStore,
-        directoryLoader: widget.directoryLoader,
-      )) {
-        return;
-      }
-      if (!mounted) return;
-      await openBookDetail(context, item, entry: BookOpenEntry.shelf);
-      return;
-    }
     if (ImportedBookStore.isLocalBookId(item.id)) {
       await _openLocalBook(item);
       return;
     }
-    final preferences = BookOpenPreferences.instance;
-    await preferences.load();
-    if (!mounted) return;
-    if (item.source == ShelfIdentity.fanqie &&
-        (importedResume || preferences.shelfDirectReader.value) &&
-        await openRecentBook(
-          context,
-          item,
-          cache: widget.cacheStore,
-          readerStore: widget.readerStore,
-          directoryLoader: widget.directoryLoader,
-        )) {
-      return;
-    }
-    if (!mounted) return;
-    if (item.source == ShelfIdentity.fanqie && await _openCached(item)) return;
-    if (!mounted) return;
-    if (importedResume) {
-      await Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => DetailPage(
-            item: item,
-            readerStore: widget.readerStore,
-            autoOpenReader: true,
-          ),
-        ),
-      );
-      return;
-    }
-    await openBookDetail(context, item, entry: BookOpenEntry.shelf);
+    _showSnack('这本书来自网络书城，本地已无内容；可导入 TXT / EPUB，或从网盘下载');
   }
 
   Future<void> _openLocalBook(MediaItem item) async {
-    final store = ImportedBookStore.instance;
-    final book = await store.book(item.id);
-    if (!mounted) return;
-    if (book == null || book.chapters.isEmpty) {
-      _showSnack('本地书籍文件不可用');
-      return;
-    }
-    final readerStore = widget.readerStore ?? LibraryStore.instance;
-    Map<String, dynamic>? saved;
-    try {
-      saved = await ReaderHistory(readerStore).load(book.id);
-    } catch (_) {}
-    if (!mounted) return;
-    var startIndex = book.chapters.indexWhere(
-      (chapter) => chapter.itemId == saved?['chapterId']?.toString(),
-    );
-    if (startIndex < 0) {
-      await ReaderChapterOrder.instance.load();
-      if (!mounted) return;
-      final episode = num.tryParse(saved?['episode']?.toString() ?? '');
-      if (episode != null && episode.isFinite) {
-        final clamped = episode.toInt().clamp(0, book.chapters.length - 1);
-        startIndex =
-            ReaderChapterOrder.instance.sourceIndexForOrderedIndex(
-              book.id,
-              book.chapters,
-              clamped,
-            ) ??
-            clamped;
-      } else {
-        startIndex = ReaderChapterOrder.instance.defaultStartIndex(
-          book.id,
-          book.chapters,
-        );
-      }
-    }
-    await Navigator.push<void>(
+    final opened = await openLocalBook(
       context,
-      MaterialPageRoute<void>(
-        builder: (_) => ReaderPage(
-          bookId: book.id,
-          title: book.title,
-          chapters: book.chapters,
-          startIndex: startIndex,
-          localOnly: true,
-          readerStore: readerStore,
-          chapterLoader: (chapter) =>
-              store.chapterText(book.id, chapter.itemId),
-        ),
-      ),
-    );
-  }
-
-  /// 仅无网且来源对应的章节缓存可用时，才抢在联网详情页前面。
-  Future<bool> _openCached(MediaItem item) async {
-    if (item.source != ShelfIdentity.fanqie && !isShuqiItem(item)) return false;
-    final cache = widget.cacheStore ?? ChapterCacheStore.instance;
-    final book = await cachedBookForOfflineOpen(
       item,
-      cache: cache,
-      connectivity: await (widget.connectivity ?? currentConnectivity)(),
-    );
-    if (book == null || !mounted) return false;
-    return openCachedBook(
-      context,
-      book: book,
-      cache: cache,
       readerStore: widget.readerStore,
-      shelfItem: item,
     );
+    if (!opened && mounted) _showSnack('本地书籍文件不可用');
   }
-
-  /// 空书架上的「查看离线缓存」入口：书架空不等于本地没内容。
-  void _openCachedBooks() => _selectTab(_cachedTabIndex);
 
   List<_ShelfEntry> _entriesForScope(ShelfTabScope scope) => switch (scope) {
     ShelfTabScope.history => _browseHistory,
@@ -370,19 +253,15 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
 
   /// 邻页预览只读取目标 tab 的投影，不提前切换当前索引或触发副作用。
   List<_ShelfEntry> _visibleEntriesForTab(int tab) {
-    if (tab == _cachedTabIndex) return const [];
     final category = _categoryForTab(tab);
     final view = ShelfViewStore.instance.state;
-    final facts = ShelfFilterFacts(
-      cachedContentKeys: _cachedContentKeys,
-      cacheScanComplete: _cacheScanComplete,
-    );
+    const facts = ShelfFilterFacts();
     final store = ShelfGroupStore.instance;
     switch (tab) {
       case 1:
         return [
           for (final entry in _browseHistory)
-            if (DramaFeaturePreferences.allowsKind(entry.item.kind) &&
+            if (isNovelKind(entry.item.kind) &&
                 store.matchesKey(entry.contentKey, entry.author, category))
               entry,
         ];
@@ -403,15 +282,13 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
         );
       default:
         return ShelfProjection.apply(
-          _shelfKindFilter == null && DramaFeaturePreferences.visible
-              ? _shelf
-              : [
-                  for (final entry in _shelf)
-                    if (DramaFeaturePreferences.allowsKind(entry.item.kind) &&
-                        (_shelfKindFilter == null ||
-                            entry.item.kind == _shelfKindFilter))
-                      entry,
-                ],
+          [
+            for (final entry in _shelf)
+              if (isNovelKind(entry.item.kind) &&
+                  (_shelfKindFilter == null ||
+                      entry.item.kind == _shelfKindFilter))
+                entry,
+          ],
           sort: view.sort,
           reading: view.filter,
           source: view.source,
@@ -481,7 +358,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
   }
 
   void _tap(_ShelfEntry entry) {
-    if (!DramaFeaturePreferences.allowsKind(entry.item.kind)) return;
+    if (!isNovelKind(entry.item.kind)) return;
     if (_editing) {
       _toggleSelected(entry);
     } else {

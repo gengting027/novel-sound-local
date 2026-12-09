@@ -5,41 +5,22 @@ extension _ReaderBookPanel on _ReaderPageState {
       ImportedBookStore.isLocalBookId(widget.bookId) ||
       ImportedBookStore.isLocalBookId(_shelfEntry.id);
 
-  bool get _canOpenReaderDetails =>
-      !_readerBookIsImported &&
-      (_shelfEntry.source == 'fanqie' || isShuqiItem(_shelfEntry));
-
-  // AuthorPage uses the Fanqie author API; other sources have no matching route.
-  bool get _canOpenReaderAuthor =>
-      !_readerBookIsImported && _shelfEntry.source == 'fanqie';
-
+  /// 阅读器里只有本地书，详情直接取书架条目上的字段，不再请求书籍接口。
   Future<BookDetail> _loadReaderBookDetail() async {
     final supplied = widget.bookDetail;
     if (supplied != null) return supplied;
-    final loader = widget.bookDetailLoader;
-    if (_readerBookIsImported ||
-        (loader == null && (widget.localOnly || isShuqiItem(_shelfEntry)))) {
-      final book = _shelfEntry;
-      return BookDetail(
-        bookId: book.id,
-        title: book.title,
-        cover: book.cover,
-        author: BookAuthor(name: book.author),
-        abstract: book.intro,
-        tags: book.categories,
-        creationStatus: book.creationStatus,
-        wordNumber: book.wordNumber,
-        source: book.source,
-      );
-    }
-    try {
-      return await (_readerBookDetailFuture ??= loader != null
-          ? loader()
-          : ApiClient().bookDetail(widget.bookId));
-    } catch (_) {
-      _readerBookDetailFuture = null;
-      rethrow;
-    }
+    final book = _shelfEntry;
+    return BookDetail(
+      bookId: book.id,
+      title: book.title,
+      cover: book.cover,
+      author: BookAuthor(name: book.author),
+      abstract: book.intro,
+      tags: book.categories,
+      creationStatus: book.creationStatus,
+      wordNumber: book.wordNumber,
+      source: book.source,
+    );
   }
 
   Future<void> _refreshPageBookmarks() async {
@@ -114,39 +95,6 @@ extension _ReaderBookPanel on _ReaderPageState {
       await _refreshPageBookmarks();
       if (mounted) _showMessage('书签删除失败，请重试');
     }
-  }
-
-  Future<void> _openReaderAuthor(BookAuthor author) async {
-    if (!mounted || !_canOpenReaderAuthor || author.id.trim().isEmpty) return;
-    _setControlsVisible(false);
-    _readerPanelOpen = false;
-    _syncDesktopShell();
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            AuthorPage(authorId: author.id, fallbackName: author.name),
-      ),
-    );
-  }
-
-  Future<void> _openReaderDetails() async {
-    if (!mounted || !_canOpenReaderDetails) return;
-    _setControlsVisible(false);
-    _readerPanelOpen = false;
-    _syncDesktopShell();
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => isShuqiItem(_shelfEntry)
-            ? ShuqiDetailPage(
-                bookId: _shelfEntry.id,
-                initialTitle: widget.title,
-                initialCover: widget.cover,
-              )
-            : DetailPage(item: _shelfEntry, autoOpenReader: false),
-      ),
-    );
   }
 
   Future<void> _runBookNoteNavigation(

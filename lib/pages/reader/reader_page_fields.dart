@@ -22,10 +22,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   /// 拖过顶部为负；同一拖拽内反向会抵消累计量。
   double _scrollOverscroll = 0;
 
-  /// In-flight chapter fetches keyed by chapter id: prefetching a neighbour or
-  /// refreshing a cached chapter must not cancel the chapter being read.
-  final ChapterRequestTracker _chapterRequestHandles = ChapterRequestTracker();
-
   String _content = '';
   ChapterContent _chapterContent = ChapterContent(blocks: const []);
   TextReplacementResult? _replacement;
@@ -108,11 +104,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   double? _chapterPreviewFraction;
   ReaderTextSelection? _locationHighlight;
   Timer? _locationHighlightTimer;
-  ReaderVideoMatch? _videoMatch;
-  BackendRequest? _videoMatchRequest;
-  BackendRequest? _videoOpenRequest;
-  bool get _openingVideo => _videoOpenRequest != null;
-  DateTime? _videoMatchAttempt;
   AudioToneSet? _readerTones;
   BackendRequest? _readerTonesRequest;
   DateTime? _readerTonesAttempt;

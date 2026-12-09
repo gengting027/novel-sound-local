@@ -394,7 +394,6 @@ extension _ReaderPageSelection on _ReaderPageState {
       ReaderParagraphAction.sceneIllustration,
       ReaderParagraphAction.characterCard,
       if (resolveAppLink(text) != null) ReaderParagraphAction.browser,
-      if (SharePlusLite.handler != null) ReaderParagraphAction.share,
       ReaderParagraphAction.edit,
     };
   }
@@ -487,14 +486,6 @@ extension _ReaderPageSelection on _ReaderPageState {
         _showMessage('当前版本暂不支持字典查询');
       case ReaderParagraphAction.browser:
         await openAppLink(context, selectedText);
-      case ReaderParagraphAction.share:
-        final outcome = await SharePlusLite.share(
-          title: widget.title,
-          text: selectedText,
-        );
-        if (mounted && outcome == ShareLaunchOutcome.unavailable) {
-          _showMessage('暂时无法打开系统分享面板');
-        }
       case ReaderParagraphAction.edit:
         await _editReaderContent();
     }

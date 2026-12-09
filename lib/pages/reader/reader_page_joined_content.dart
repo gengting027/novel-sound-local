@@ -48,7 +48,7 @@ extension _ReaderJoinedContent on _ReaderPageState {
     final loaded = await _chapterText(chapter);
     final content = ChapterContent.fromCacheText(loaded.text);
     if (!_nativeEpub && content.withoutLeadingTitle(chapter.title).isEmpty) {
-      throw ApiException('正文为空');
+      throw const ReaderLoadException('正文为空');
     }
     await _replacementStore.load();
     final view = await AiReadingController.instance.viewFor(

@@ -31,7 +31,6 @@ enum ReaderParagraphAction {
   characterCard,
   dictionary,
   browser,
-  share,
   edit,
 
   /// 段评 — shown only for a whole paragraph that actually carries ideas. The
@@ -201,7 +200,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     ReaderParagraphAction.characterCard => 'character_card',
     ReaderParagraphAction.dictionary => 'dictionary',
     ReaderParagraphAction.browser => 'browser',
-    ReaderParagraphAction.share => 'share',
     ReaderParagraphAction.edit => 'edit',
   };
 
@@ -340,7 +338,6 @@ class ReaderParagraphMenu extends StatelessWidget {
       'dictionary',
     ),
     ReaderParagraphAction.browser => ('浏览器', LucideIcons.globe, 'browser'),
-    ReaderParagraphAction.share => ('分享', LucideIcons.share, 'share'),
     ReaderParagraphAction.edit => ('编辑', LucideIcons.pencil, 'edit'),
   };
 

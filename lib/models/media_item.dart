@@ -9,6 +9,17 @@ import 'dart:isolate';
 
 bool isVideoKind(String kind) => kind == 'video' || kind == 'manju';
 
+/// 本地阅读器只保留小说类内容。
+///
+/// 短剧 / 漫剧（`video` / `manju`）的播放器与数据源都已经移除，旧版本留在
+/// 本地历史里的这类条目既打不开也没有汇总价值，凡是要「筛掉非小说」的地方
+/// 都用这个判断，不要再引用已经删除的短剧开关。
+bool isNovelKind(String? kind) => !isVideoKind(kind ?? 'book');
+
+/// 同上，按展示文案过滤（旧数据里分区/榜单只留得下名字）。
+bool isNovelLabel(String label) =>
+    !const {'短剧', '漫剧', '视频', '有声漫画'}.contains(label.trim());
+
 /// Runs [parseMediaItems] on a background isolate so deep recursive payload
 /// traversal never janks the UI thread.
 Future<List<MediaItem>> parseMediaItemsAsync(Map<String, dynamic> payload) =>

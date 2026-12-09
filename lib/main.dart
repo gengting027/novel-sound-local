@@ -3,28 +3,20 @@ import 'dart:io' show Platform, stderr;
 import 'services/tablet_preferences.dart';
 import 'widgets/tablet_layout.dart';
 import 'widgets/liquid_theme_reveal.dart';
-import 'services/audio_downloader.dart';
 import 'widgets/desktop_app_frame.dart';
-import 'widgets/desktop_shell_scope.dart';
-import 'services/native_player.dart';
 import 'services/desktop_platform.dart';
-import 'services/platform_channel.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart'
     show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'package:flutter/services.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import 'dart:async';
-import 'dart:convert';
 
-import 'services/core_library_manager.dart';
-import 'src/rust/frb_generated.dart';
 
 import 'services/linux_platform.dart';
 import 'services/ios_platform.dart';
@@ -40,42 +32,17 @@ import 'services/app_theme.dart';
 import 'services/app_theme_style.dart';
 import 'services/appearance_prewarm.dart';
 import 'services/app_style_tokens.dart';
-import 'services/ai_reading/ai_controller.dart';
 import 'services/sync/multi_device_sync_service.dart';
-import 'services/audio_download_store.dart';
-import 'services/drama_cache_preferences.dart';
-import 'services/audio_preferences.dart';
-import 'services/drama_feature_preferences.dart';
-import 'services/player_panel_preferences.dart';
-import 'services/player_preferences.dart';
-import 'services/pip_service.dart';
-import 'services/player_layout_preferences.dart';
-import 'services/backend_service.dart';
-import 'services/boss_key_preferences.dart';
-import 'services/boss_key_service.dart';
-import 'services/playback_hotkey_service.dart';
-import 'services/digg_store.dart';
 import 'services/legacy_encrypted_hive_migration.dart';
-import 'services/drama_channel_preferences.dart';
-import 'services/drama_download_store.dart';
-import 'services/drama_downloader.dart';
 import 'services/fair_memory.dart';
-import 'services/connectivity_status.dart';
-import 'services/home_feed_cache.dart';
 import 'services/haptic_preferences.dart';
 import 'services/library_store.dart';
 import 'services/legacy_ui_notice.dart';
-import 'services/rank_cache.dart';
-import 'services/player_style_config.dart';
-import 'services/short_series_font_scale.dart';
-import 'services/playlet_share.dart';
-import 'services/poster_cache.dart';
 import 'services/shelf_group_store.dart';
 import 'services/shelf_store.dart';
 import 'services/shelf_view_store.dart';
 import 'services/secure_key_provider.dart';
 import 'services/startup_failure.dart';
-import 'services/swipe_guide_store.dart';
 import 'services/third_party_licenses.dart';
 import 'widgets/lazy_indexed_stack.dart';
 import 'widgets/app_ui/app_ui_scope.dart';
@@ -93,18 +60,6 @@ Future<void> main() async {
   // 噪声里。因此整条启动流程收进同一个受保护的 Zone。
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
-    // Explicitly clear Android's previous auto-enter parameters before playback.
-    unawaited(PipService.instance.update(auto: false, width: 16, height: 9));
-    unawaited(
-      PlayerPreferences.disableAutomaticWindows().catchError(
-        (Object error, StackTrace stack) => AppLog.w(
-          'startup',
-          '清理自动小窗旧设置失败，功能仍强制关闭',
-          error: error,
-          stack: stack,
-        ),
-      ),
-    );
     // 装配失败不许挡住界面：记一条错误后照常 runApp，各页面自行退化。
     try {
       await _prepareRuntime();
@@ -127,7 +82,7 @@ Future<void> main() async {
   }, (error, stack) => AppLog.e('zone', '未捕获异步异常', error: error, stack: stack));
 }
 
-/// `runApp` 之前的运行时装配：桌面窗口回调、应用内日志、分享与 Rust 日志的桥。
+/// `runApp` 之前的运行时装配：桌面窗口回调、应用内日志。
 /// 这些都不决定界面能不能起来，所以失败只记日志（见 [main]）。
 Future<void> _prepareRuntime() async {
   registerPortedUiLicenses();
@@ -140,8 +95,7 @@ Future<void> _prepareRuntime() async {
   if (isWindowsDesktop || isMacOSDesktop) {
     await DesktopPlatform.instance.initialize();
   }
-  // iOS 没有原生播放器通道也没有窗口管理器:把 fqapp/native_player 接到
-  // 进程内的 media_kit,文件通路接到 Dart 侧实现(见 ios_platform.dart)。
+  // iOS 的窗口/文件通路接到 Dart 侧实现（见 ios_platform.dart）。
   if (isIOSPlatform) await IosPlatform.install();
   // 应用内日志：接管 debugPrint 与 FlutterError.onError，未处理异步异常由
   // [main] 的 runZonedGuarded 捕获；文件持久化异步开启，失败只退回内存模式。
@@ -150,53 +104,16 @@ Future<void> _prepareRuntime() async {
   // 帧耗时采样（debug/profile）：真机上唯一能拿到 UI/raster 拆分的手段。
   // release 里 install() 直接返回，不产生任何开销。
   FrameStats.install();
-  // 短剧分享的「系统分享」走 Android 的 Intent.ACTION_SEND
-  //（官方同一条路径）。桥不可用时 PlayletShare 自动降级为复制链接，
-  // 不会把失败说成成功。
-  // 插件回 false 表示没能调起选择器（没有可分享的应用），必须原样返回：
-  // 「调不起来」与「已分享」是两件事。
-  SharePlusLite.handler = ({required title, required text}) async {
-    final launched = await const AppMethodChannel(
-      'fqapp/share',
-    ).invokeMethod<bool>('shareText', {'title': title, 'text': text});
-    return launched ?? false;
-  };
-  // Rust 核心日志的读取入口：日志页「Rust」视图读 runtime_dir/rust.log。
-  // 核心只在 Android 落盘（桌面/测试构建不装 logger），读不到时页面给空态。
-  RustLogSource.reader = BackendService.instance.readRustLog;
   if (isMediaDesktop) {
-    DesktopPlatform.instance.beforeClose = LinuxPlatform.beforeClose =
-        () async {
-          try {
-            try {
-              await BossKeyService.instance.shutdown();
-            } catch (error, stack) {
-              AppLog.w('exit', '退出前注销老板键失败', error: error, stack: stack);
-            }
-            try {
-              await PlaybackHotkeyService.instance.shutdown();
-            } catch (error, stack) {
-              AppLog.w('exit', '退出前注销全局播放快捷键失败', error: error, stack: stack);
-            }
-            DramaDownloader.instance.pauseAll();
-            AudioDownloader.instance.pauseAll();
-            await FairMemoryService.instance.flushForExit();
-            try {
-              if (isMediaDesktop) await NativePlayer.pauseOthers();
-            } catch (error, stack) {
-              // 退出路径继续往下走，但失败要留痕：否则「关闭后还有声音」无从查起。
-              AppLog.w('exit', '退出前暂停播放器失败', error: error, stack: stack);
-            }
-            try {
-              await BackendService.instance.stop();
-            } catch (error, stack) {
-              AppLog.w('exit', '退出前停止后端失败', error: error, stack: stack);
-            }
-            await MultiDeviceSyncService.instance.shutdown();
-          } finally {
-            await Hive.close();
-          }
-        };
+    DesktopPlatform.instance.beforeClose = LinuxPlatform.beforeClose = () async {
+      try {
+        await FairMemoryService.instance.flushForExit();
+        // 退出前把未落盘的进度推一次，避免「明明看完了却停在上次的位置」。
+        await MultiDeviceSyncService.instance.shutdown();
+      } finally {
+        await Hive.close();
+      }
+    };
   }
 }
 
@@ -237,53 +154,10 @@ Future<void> _loadLocalData() async {
     StartupFailure.run(StartupStage.history, LibraryStore.instance.init),
     StartupFailure.run(StartupStage.shelf, ShelfStore.instance.init),
     // 书架分组与视图偏好都在书架数据之后装配：页面首帧就能读到版式，
-    // 分组只在就绪后参与筛选（未就绪时读 API 安全降级）。两者都是可选数据，
+    // 分组只在就绪后参与筛选（未就绪时安全降级）。两者都是可选数据，
     // 打不开时页面退化为「全部 / 默认版式」而不是拖住启动。
     optional(ShelfGroupStore.instance.init),
     optional(ShelfViewStore.instance.load),
-    // 短剧 feed 的 点赞 也是可选本地数据，与书架同一处理：开箱失败不能让
-    // 启动失败，否则一个纯装饰性的集合会拖住短剧页之外的所有功能。
-    optional(() async {
-      await DiggStore.instance.init();
-      // DiggStore 自己把「不可用」当成「没有点赞」处理（见 _openBox）。
-    }),
-    // 「上滑查看更多视频」的一次性标记同样是可选数据：读不到就当没弹过，
-    // 弹一次的语义退化成「本次启动弹一次」也不能拖住启动。
-    optional(() async {
-      await SwipeGuideStore.instance.init();
-      // SwipeGuideStore 自己把「不可用」当成「未显示」处理。
-    }),
-    // 首页 feed 的冷启动缓存也是可选数据：打不开就当没有缓存，
-    // 首页退化为先加载再显示，其余行为不变。
-    optional(() async {
-      HomeFeedCache.hiveReady = true;
-      await HomeFeedCache.instance.warmUp();
-      // HomeFeedCache 自己把「不可用」当成「没有缓存」处理。
-    }),
-    // 榜单缓存同理：开箱失败只是退化为每次现拉。
-    optional(() async {
-      RankCache.hiveReady = true;
-      await RankCache.instance.warmUp();
-      // RankCache 自己把「不可用」当成「没有缓存」处理。
-    }),
-    // 官方播放页开关（PlayerBottomStyleConfig / 清屏反转 / 横屏锁）随同一份
-    // 运行时配置读取；读不到就用默认值，不能拖住启动。
-    PlayerStyleConfig.load(),
-    // 官方播放页字号档（jk3/b 的 SP）同理：读失败回标准档，不拖启动。
-    ShortSeriesFontScale.load(),
-    // 解码器偏好必须先进内存：`NativePlayer.create` 在起播路径上直接读它，
-    // 不能在那里再 await 读盘（见 DecoderPreferenceCache 的说明）。
-    optional(DecoderPreferenceCache.load),
-    // 播放器独立音量同理：起播与解除静音直接读内存里的档位。
-    optional(PlayerPanelPreferences.loadVolumeLevel),
-    // 离线缓存的记录箱启动即打开：播放器的离线命中只在 box 就绪时才查
-    // （避免运行中途首次 openBox 失败产生游离异步错误）。可选数据，失败
-    // 只退化为「本会话不查离线」。
-    optional(HiveDramaDownloadStore.instance.warmUp),
-    // 听书音频离线记录箱：与短剧箱分开，同样只在就绪时才查离线命中。
-    optional(HiveAudioDownloadStore.instance.warmUp),
-    // AI 设置/缓存/反馈箱：失败只让 AI 功能退化，不能拖住阅读。
-    optional(AiReadingController.instance.init),
     // 主题样式与 SharedPreferences 一并并行：两者都是启动链上的必要项，
     // 不该排在并行段之后串行等。prefs 读失败即启动失败(失败页 + 重试);
     // 样式 store 是可选外观偏好,内部吞错,读失败只回落默认外观(#421)。
@@ -291,58 +165,22 @@ Future<void> _loadLocalData() async {
     optional(() async => TabletPreferences.instance.load(await spFuture)),
     themeStyleFuture,
   ]);
-  unawaited(optional(AudioPreferences.instance.load));
   // Until the saved profile loads, retain history so a startup write cannot
   // turn old cloud records into deletions.
   LibraryStore.instance.keepHistoryForSync = true;
-  // 多端同步的网络或安全存储故障不阻塞本机阅读。旧 WebDAV 配置由统一服务只读接管，绝不在这里启动云端覆盖流程。
+  // 多端同步的网络或安全存储故障不阻塞本机阅读。旧 WebDAV 配置由统一服务
+  // 只读接管，绝不在这里启动云端覆盖流程。
   unawaited(
     optional(() async {
       final sync = MultiDeviceSyncService.instance;
       await sync.initialize();
     }),
   );
-  // 短剧「边看边往后缓存」的开关与集数：同一条装配链里读，避免播放页
-  // 起来时还没加载完、拿默认值把用户关掉的开关又打开。
-  unawaited(DramaCachePreferences.instance.load());
-  // 桌面端老板键偏好与全局热键监听：可选能力，失败只退化为未启用。
-  if (isMediaDesktop) {
-    unawaited(
-      optional(() async {
-        await BossKeyPreferences.instance.load();
-        await BossKeyService.instance.initialize();
-        await PlaybackHotkeyService.instance.initialize();
-      }),
-    );
-  }
-  // 离线缓存的网络门（官方 onNetChangeCheck）：断网/只剩计费链路时
-  // 自动暂停下载队列，半成品保留。监听失败只退化为「无自动暂停」。
-  try {
-    Connectivity().onConnectivityChanged.listen((results) {
-      final view = foldConnectivity(results);
-      DramaDownloader.instance.updateConnectivity(
-        online: view.online,
-        metered: view.metered,
-      );
-      AudioDownloader.instance.updateConnectivity(
-        online: view.online,
-        metered: view.metered,
-      );
-    });
-  } catch (_) {
-    // 监听连通性只为自动暂停下载；拿不到不构成启动失败，但值得留一条记录，
-    // 否则「断网没自动暂停」会被当成下载器自己的 bug。
-    AppLog.w('startup', '连通性监听注册失败，自动暂停下载不可用');
-  }
-  // 海报缓存的字节预算清扫：超额时删最旧的图。失败不影响任何页面。
-  unawaited(PosterCache.instance.enforceBudget());
   // 小米澎湃 OS 公平运行内存：注册 TRIM/KILL 通道回调。必须在启动时构造，
   // 否则广播到达时 Dart 侧还没有处理函数，原生侧只能按“未处理”回。
   FairMemoryService.instance.init();
   final sp = await spFuture;
   await StartupFailure.run(StartupStage.sharedPreferences, () {
-    // Apply the saved visibility before any shell pages mount.
-    DramaFeaturePreferences.instance.load(sp);
     // Note: Optional preference schemas cannot block local data startup; see
     // .agents/notes/implemented/bug-fix/2026-09-17-persistent-data-and-web-cancellation.md.
     final savedTheme = sp.get(themeModeKey);
@@ -357,30 +195,17 @@ Future<void> _loadLocalData() async {
         sp.get(themeTransitionEnabledKey) is bool
         ? sp.getBool(themeTransitionEnabledKey)!
         : true;
-    // 播放页布局（短剧上下分屏/左右分栏）同样是可选偏好：读不到退化为
-    // 沉浸式，不阻塞启动。
-    PlayerLayoutPreferences.load(sp.getString(PlayerLayoutPreferences.key));
-    // 短剧分区上次停在哪个频道（官方 SP `last_tab_type`）：同样只读一次，
-    // 页面在 initState 同步取用，首帧不会先闪「推荐」。
-    DramaChannelPreferences.load(sp);
   });
 }
 
 class FqApp extends StatefulWidget {
-  const FqApp({
-    super.key,
-    this.initializer,
-    this.backendStarter,
-    this.styleStore,
-  });
+  const FqApp({super.key, this.initializer, this.styleStore});
 
   /// Test seams for the real production tree. Production leaves them null:
-  /// startup uses [_initializeLocalData] and the real backend, and appearance
-  /// reads the device-wide [AppThemeStyleStore.instance].
+  /// startup uses [_initializeLocalData] and appearance reads the
+  /// device-wide [AppThemeStyleStore.instance].
   @visibleForTesting
   final Future<void> Function()? initializer;
-  @visibleForTesting
-  final Future<void> Function()? backendStarter;
   @visibleForTesting
   final AppThemeStyleStore? styleStore;
 
@@ -406,7 +231,6 @@ class _FqAppState extends State<FqApp> {
   @override
   void dispose() {
     if (!_localDataReady.isCompleted) _localDataReady.complete();
-    BackendService.instance.cancelStartupTimeout();
     super.dispose();
   }
 
@@ -515,11 +339,8 @@ class _FqAppState extends State<FqApp> {
                       localizationsDelegates:
                           GlobalMaterialLocalizations.delegates,
                       home: AppBootstrap(
-                        backendStarter:
-                            widget.backendStarter ??
-                            BackendService.instance.start,
                         initializer: _initializeData,
-                        child: RootShell(backendStarter: widget.backendStarter),
+                        child: const RootShell(),
                       ),
                     );
                   },
@@ -548,24 +369,11 @@ class _FqAppState extends State<FqApp> {
 /// Opens local data before any page can access LibraryStore's boxes. Failed
 /// initialization is retryable without clearing or replacing the user's data.
 /// See .agents/notes/implemented/bug-fix/2026-09-17-reviewed-runtime-boundaries.md.
-///
-/// When [backendStarter] is provided, the backend starts concurrently with
-/// local-data init instead of waiting for it (the two chains are independent:
-/// the backend only needs the asset bundle + app dir, never Hive/SharedPrefs
-/// stores). The backend future is deliberately NOT awaited here: RootShell
-/// awaits the same shared future (BackendService.start is idempotent) and
-/// owns backend-error UI. When null (widget tests), no backend starts here.
 class AppBootstrap extends StatefulWidget {
   final Widget child;
   final Future<void> Function()? initializer;
-  final Future<void> Function()? backendStarter;
 
-  const AppBootstrap({
-    super.key,
-    required this.child,
-    this.initializer,
-    this.backendStarter,
-  });
+  const AppBootstrap({super.key, required this.child, this.initializer});
 
   @override
   State<AppBootstrap> createState() => _AppBootstrapState();
@@ -577,7 +385,6 @@ class _AppBootstrapState extends State<AppBootstrap> {
   bool _failed = false;
   StartupStage? _failedStage;
   String _failureDiagnostics = '';
-  Future<void>? _backendFuture;
 
   @override
   void initState() {
@@ -591,14 +398,6 @@ class _AppBootstrapState extends State<AppBootstrap> {
       _initializing = true;
       _failed = false;
     });
-    // Start the backend before awaiting local data (see class doc): the
-    // two chains run concurrently; a retry must not start it twice.
-    _backendFuture ??= widget.backendStarter?.call();
-    // Attach a no-op error handler so a backend failure is never reported
-    // as an unhandled async error if RootShell never mounts to await the
-    // same future (e.g. local-data init keeps failing). RootShell awaiting
-    // the original future still observes the error.
-    unawaited(_backendFuture?.then<void>((_) {}, onError: (_) {}));
     try {
       await (widget.initializer ?? _initializeLocalData)();
       if (mounted) setState(() => _ready = true);
@@ -760,9 +559,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
 }
 
 class RootShell extends StatefulWidget {
-  final Future<void> Function()? backendStarter;
-
-  const RootShell({super.key, this.backendStarter});
+  const RootShell({super.key});
 
   @override
   State<RootShell> createState() => _RootShellState();
@@ -908,16 +705,14 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
     }
   }
 
-  String? _backendError;
-
   @override
   void initState() {
     super.initState();
     // 墨水屏切换后重建壳层:部分子组件据此降级动效。
     einkModeNotifier.addListener(_onEinkModeChanged);
-    // 初始可见页：页面据此决定是否暂停播放器/定时器。
+    // 初始可见页：页面据此决定是否暂停定时器。
     shellVisibleTab.value = _index;
-    _startBackend();
+    _scheduleLegacyUiNotice();
   }
 
   void _onEinkModeChanged() {
@@ -942,33 +737,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
   bool _onShellUserScroll(UserScrollNotification notification) {
     _dockAutoHide.handleUserScroll(notification);
     return false;
-  }
-
-  Future<void> _startBackend() async {
-    setState(() {
-      _backendError = null;
-    });
-    try {
-      await (widget.backendStarter ?? BackendService.instance.start)();
-      if (Platform.isIOS && const bool.fromEnvironment('FQAPP_IOS_SMOKE')) {
-        // Report only after the real backend is healthy and RootShell has drawn.
-        await WidgetsBinding.instance.endOfFrame;
-        await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
-        if (mounted) {
-          stderr.writeln(
-            'FQAPP_IOS_SMOKE ${jsonEncode({'version': CoreLibraryManager.instance.currentState.version, 'hash': RustLib.instance.rustContentHash, 'backendHealthy': BackendService.instance.isRunning, 'rootShellRendered': true})}',
-          );
-        }
-      }
-      // 成功路径不再有整屏闸门，界面不需要为此重建；只有失败才要换屏。
-      if (mounted) _scheduleLegacyUiNotice();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _backendError = '$e';
-        });
-      }
-    }
   }
 
   void _scheduleLegacyUiNotice() {
@@ -1020,13 +788,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    // 后端起不来时保留整屏错误页：原因、重试与服务面板入口都必须在。
-    // 本地服务没起来时用户仍要能进离线阅读、查服务面板、或重置代理再试
-    // （#318 只动成功路径的等待提示）。
-    if (_backendError != null) return _backendFailureView(context);
-    // 成功路径不再整屏遮罩：壳层与首页立刻出现，本地服务在后台静默启动，
-    // 等待反馈交给首页自己的骨架。核心就绪后数据直接落位，用户无需重试
-    // （传输层会把启动期间的请求排队到核心就绪为止）。
     if (isWindowsDesktop) {
       return ValueListenableBuilder<int>(
         valueListenable: desktopTab,
@@ -1157,45 +918,4 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
     );
   }
 
-  /// 后端启动失败时的整屏错误页。
-  ///
-  /// 失败路径必须说清原因并留下重试与服务面板入口：本地服务没起来时，用户
-  /// 仍要能进离线阅读、查服务面板、或重置代理后再试。成功路径不再显示这层
-  /// 整屏提示（#318），所以这里是唯一还会整屏接管的地方。
-  Widget _backendFailureView(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons.triangle_alert,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 16),
-                const Text('启动失败'),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Text(
-                    _backendError ?? '',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: Colors.red),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: _startBackend,
-                  child: const Text('重试'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

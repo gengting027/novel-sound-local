@@ -142,23 +142,14 @@ mixin _LibraryClassicViews on _LibraryClassicChrome {
 
   /// 工具栏与内容作为同一张邻页滑动，切历史时不再改变滑动视口高度。
   Widget _classicTabBody(BuildContext context, int tab) {
-    if (tab == _cachedTabIndex) return _cachedView();
     final palette = HomePalette.of(context);
     return Column(
       children: [
         if (!_editing && tab != 1) _classicToolbar(palette, tab),
         if (_classicHasFiltersForTab(tab)) _classicFilterStatus(palette, tab),
-        if (tab != 1 &&
-            ShelfViewStore.instance.state.source == ShelfSourceFilter.cached)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: ShelfTokens.screenPadding,
-            ),
-            child: _cacheStatus(),
-          ),
         Expanded(
           child: RefreshIndicator(
-            onRefresh: () => _refreshUpdates(force: true),
+            onRefresh: () async => _load(),
             child: _classicContent(context, tab),
           ),
         ),
@@ -201,11 +192,6 @@ mixin _LibraryClassicViews on _LibraryClassicChrome {
   double _classicDynamicHeaderHeight(int tab) {
     var height = 0.0;
     if (_classicHasFiltersForTab(tab)) height += ShelfTokens.filterStatusHeight;
-    if (tab != 1 &&
-        ShelfViewStore.instance.state.source == ShelfSourceFilter.cached &&
-        !_cacheScanComplete) {
-      height += shelfCacheStatusHeight(context);
-    }
     return height;
   }
 
@@ -229,11 +215,11 @@ mixin _LibraryClassicViews on _LibraryClassicChrome {
       return _ClassicEmptyNotice(
         icon: LucideIcons.book_open,
         title: '书架暂无书籍',
-        message: '去书城发现海量故事，随时随地畅读',
-        actionLabel: '去书城找书',
+        message: '导入 TXT / EPUB，或从 WebDAV 网盘下载',
+        actionLabel: '导入图书',
         actionKey: const Key('shelf-browse-button'),
-        onAction: widget.onBrowse,
-        onCachedBooks: _openCachedBooks,
+        onAction: _importLocalBook,
+        onCachedBooks: _openWebDavBooks,
         headerHeight: headerHeight,
       );
     }

@@ -361,7 +361,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
   }) async {
     if (_chapters.isEmpty) return;
     _resetAutoRead();
-    _cancelVideoOpen();
     _locationHighlightTimer?.cancel();
     _locationHighlight = null;
     _progressPreviewActive = false;
@@ -414,7 +413,7 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
           loaded.text;
       final content = ChapterContent.fromCacheText(text);
       if (!_nativeEpub && content.withoutLeadingTitle(chapter.title).isEmpty) {
-        throw const ApiException('本章暂无可显示正文，可切换下一章或从目录选择其他章节');
+        throw const ReaderLoadException('本章暂无可显示正文，可切换下一章或从目录选择其他章节');
       }
       final replacement = await _replaceContent(content, chapter.title);
       if (!mounted || generation != _loadGeneration) return;
@@ -611,30 +610,18 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
   }
 
   Future<String> _fetchChapter(Chapter chapter) async {
+    // 本地阅读器只有一种正文来源：调用方注入的 loader。没有 loader 就是这本
+    // 书没带正文，不再回落到联网章节接口。
     final loader = widget.chapterLoader;
-    final ChapterContent content;
     if (loader == null) {
-      if (widget.bookId.startsWith('shuqi:') ||
-          ImportedBookStore.isLocalBookId(widget.bookId)) {
-        throw const ApiException('此来源的章节未缓存，请从书籍详情重新打开');
-      }
-      final request = _chapterRequestHandles.start(chapter.itemId);
-      try {
-        content = await ApiClient.instance.withCancellation(
-          request,
-          () => ApiClient.instance.chapterContent(chapter.itemId),
-        );
-      } finally {
-        _chapterRequestHandles.finish(chapter.itemId, request);
-      }
-    } else {
-      final text = await loader(chapter);
-      content = ChapterContent.isStructuredCache(text)
-          ? ChapterContent.fromCacheText(text)
-          : ChapterContent.fromPlainText(text, illustrationsChecked: true);
+      throw const ReaderLoadException('这本书没有可读取的正文，请重新导入后打开');
     }
+    final text = await loader(chapter);
+    final content = ChapterContent.isStructuredCache(text)
+        ? ChapterContent.fromCacheText(text)
+        : ChapterContent.fromPlainText(text, illustrationsChecked: true);
     if (content.withoutLeadingTitle(chapter.title).isEmpty) {
-      throw const ApiException('本章暂无可显示正文，可切换下一章或从目录选择其他章节');
+      throw const ReaderLoadException('本章暂无可显示正文，可切换下一章或从目录选择其他章节');
     }
     return content.toCacheText();
   }

@@ -954,9 +954,7 @@ extension _ReaderPageBuild on _ReaderPageState {
         onShelf: () => unawaited(
           toggleShelf(context, _shelfEntry, onMessage: _showMessage),
         ),
-        onShare: widget.localOnly || _readerBookIsImported
-            ? null
-            : () => unawaited(_shareBook()),
+        onShare: null,
         onMore: () => unawaited(_showClassicMore()),
       ),
     );

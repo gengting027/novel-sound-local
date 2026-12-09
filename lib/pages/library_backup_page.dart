@@ -18,7 +18,6 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../models/library_backup.dart';
 import '../services/app_theme_style.dart';
 import '../services/library_backup_service.dart';
-import '../services/linux_platform.dart';
 import '../services/shelf_group_store.dart';
 import '../services/shelf_store.dart';
 import '../widgets/app_ui/app_ui_scope.dart';
@@ -28,11 +27,7 @@ import '../widgets/settings/settings_adaptive.dart';
 import '../widgets/settings/settings_archive_page.dart';
 import '../widgets/settings/settings_scroll_anchor.dart';
 import '../widgets/wenku/wenku_ui.dart';
-import 'ai_reading/settings/ai_settings_widgets.dart';
-import 'fanqie_history_import_page.dart';
 import 'multi_device_sync_page.dart';
-import 'webdav_sync_page.dart';
-import '../services/sync/multi_device_sync_service.dart';
 
 class LibraryBackupPage extends StatefulWidget {
   const LibraryBackupPage({super.key});
@@ -118,38 +113,6 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
   }
 
   Future<void> _export() async {
-    var hasAiAssets = false;
-    try {
-      hasAiAssets = (await _service.aiBookIds()).isNotEmpty;
-    } catch (_) {
-      // AI storage may be locked; the shelf backup remains usable.
-    }
-    if (!mounted) return;
-    final confirmed =
-        !hasAiAssets ||
-        (await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('备份包含哪些 AI 数据？'),
-                content: const Text(
-                  '会包含四类校对反馈及其修订历史、认可改法与原文保护、提示词与候选、'
-                  '试验摘要、用量聚合，以及反馈引用到的正文片段。\n\n'
-                  '不会包含 API Key、原始请求行、运行明细和试验原始输出。',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('取消'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('继续导出'),
-                  ),
-                ],
-              ),
-            )) ==
-            true;
-    if (!confirmed || !mounted) return;
     await _run('正在导出，请在系统窗口选择保存位置…', () async {
       final backup = await _service.capture(includeReadingMarks: true);
       if (!mounted) return;
@@ -159,59 +122,9 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
       setState(() {
         _message = saved
             ? '备份文件已保存：${_counts(backup)}。\n'
-                  'AI 反馈、保护、提示词和用量已一并导出，API Key 不在文件中。\n'
                   '将这个文件传到新设备，在本页选择导入即可。'
-                  '${_service.lastAiExportNote == null ? '' : '\n${_service.lastAiExportNote}'}'
                   '${backup.excludedLocalRecords > 0 ? '\n已排除 ${backup.excludedLocalRecords} 条本地书籍相关记录。' : ''}'
                   '${groupsReady ? '' : '\n本次备份不含书架分组。'}'
-            : '已取消导出';
-      });
-    });
-  }
-
-  Future<void> _exportBook() async {
-    final Set<String> ids;
-    try {
-      ids = await _service.aiBookIds();
-    } catch (error) {
-      if (mounted) aiShowSnack(context, 'AI 资产读取失败：$error');
-      return;
-    }
-    if (!mounted) return;
-    if (ids.isEmpty) {
-      aiShowSnack(context, '本机还没有可导出的 AI 资产');
-      return;
-    }
-    final sorted = ids.toList()..sort();
-    final titles = {
-      for (final record in ShelfStore.instance.records())
-        if (record.item.kind == 'book')
-          record.item.seriesId ?? record.item.id: record.item.title,
-    };
-    final selected = await showAiChoiceDialog(
-      context,
-      title: '按书导出 AI 资产',
-      message: '每本书一个备份文件；文件仍包含书架和进度，导入时按顺序恢复即可。',
-      options: [
-        for (final id in sorted)
-          (
-            key: id,
-            label: titles[id]?.trim().isNotEmpty == true
-                ? '${titles[id]}（$id）'
-                : '未在书架中的书籍（$id）',
-            selected: false,
-          ),
-      ],
-    );
-    if (selected == null || !mounted) return;
-    await _run('正在按书导出…', () async {
-      final backup = await _service.capture(aiBookId: selected);
-      if (!mounted) return;
-      final saved = await _service.export(backup);
-      if (!mounted) return;
-      setState(() {
-        _message = saved
-            ? '已按书导出：$selected。${_service.lastAiExportNote == null ? '' : '\n${_service.lastAiExportNote}'}'
             : '已取消导出';
       });
     });
@@ -339,56 +252,16 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
         child: const SettingsSection(title: '云端同步', code: 'SYNC'),
       ),
       const SizedBox(height: 14),
-      ListenableBuilder(
-        listenable: MultiDeviceSyncService.instance,
-        builder: (context, _) =>
-            !MultiDeviceSyncService.instance.hasSelectedSyncBackend
-            ? SettingsEntryCard(
-                key: const ValueKey('backup-webdav'),
-                icon: LucideIcons.cloud,
-                title: 'WebDAV 同步',
-                subtitle: '旧版安全升级，先预览再启用多端同步',
-                enabled: enabled,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const WebDavSyncPage(),
-                  ),
-                ),
-              )
-            : SettingsEntryCard(
-                key: const ValueKey('backup-multi-device'),
-                icon: LucideIcons.cloud,
-                title: '多端同步',
-                subtitle: '打开多端同步设置',
-                enabled: enabled,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MultiDeviceSyncPage(),
-                  ),
-                ),
-              ),
-      ),
-      const SizedBox(height: 24),
-      KeyedSubtree(
-        key: _anchor.keyFor('sources'),
-        child: const SettingsSection(
-          title: '其他来源',
-          code: 'BACKUP / OTHER SOURCES',
-        ),
-      ),
-      const SizedBox(height: 14),
       SettingsEntryCard(
-        key: const ValueKey('backup-fanqie'),
-        icon: LucideIcons.book_open,
-        title: '导入番茄书架',
-        subtitle: isLinuxDesktop ? '仅支持已保存的番茄历史 JSON 文件' : '网页登录、最近采集和旧版历史文件',
+        key: const ValueKey('backup-multi-device'),
+        icon: LucideIcons.cloud,
+        title: '多端同步',
+        subtitle: 'WebDAV 配置与阅读进度同步',
         enabled: enabled,
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (_) => const FanqieHistoryImportPage(),
+            builder: (_) => const MultiDeviceSyncPage(),
           ),
         ),
       ),

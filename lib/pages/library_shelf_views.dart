@@ -115,8 +115,8 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
     if (_tab == 0) {
       if (_shelf.isEmpty) {
         return ShelfEmptyState(
-          onBrowse: widget.onBrowse,
-          onCachedBooks: _openCachedBooks,
+          onBrowse: _importLocalBook,
+          onCachedBooks: _openWebDavBooks,
         );
       }
       return ShelfFilteredEmptyState(

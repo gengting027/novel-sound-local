@@ -11,12 +11,6 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
         child: ArchiveMasthead(title: '书架', code: '01 / LIBRARY ARCHIVE'),
       ),
       GlassIconButton(
-        key: const Key('library-search-button'),
-        icon: CupertinoIcons.search,
-        label: '搜索',
-        onPressed: _openSearch,
-      ),
-      GlassIconButton(
         key: const Key('library-import-button'),
         icon: CupertinoIcons.arrow_down_doc,
         label: '导入图书',
@@ -184,7 +178,6 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
               selected: _collectionFilter,
               onChanged: (value) => setState(() => _collectionFilter = value),
             ),
-            _cacheStatus(),
           ],
         );
       }
@@ -220,8 +213,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
             toolbar,
             const SizedBox(height: 8),
             kindFilter,
-            _cacheStatus(),
-          ],
+            ],
         );
       }
       return Column(
@@ -235,31 +227,10 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
           toolbar,
           const SizedBox(height: 8),
           kindFilter,
-          _cacheStatus(),
         ],
       );
     },
   );
-
-  /// 离线缓存扫描状态：完成前提示正在检查，失败时说明筛选暂不可用。
-  /// 只有带「来源」筛选的书架 / 收藏 tab 需要它（design §3.5/§7.2）。
-  Widget _cacheStatus() {
-    if (_cacheScanComplete) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: AppText(
-          _cacheScanFailed ? '离线缓存暂不可用' : '正在检查离线缓存…',
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.4,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
-  }
 
   /// 编辑态顶部操作栏：全选 / 已选择 N 本 / 完成。
   Widget _editBar(BuildContext context) => SizedBox(

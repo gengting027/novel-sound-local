@@ -23,7 +23,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/media_item.dart';
 import '../models/reading_stats.dart';
 import '../services/book_open_preferences.dart';
-import '../services/drama_feature_preferences.dart';
+import '../services/imported_book_store.dart';
 import '../services/library_store.dart';
 import '../services/media_history_store.dart';
 import '../services/shelf_store.dart';
@@ -40,7 +40,7 @@ import '../widgets/settings/settings_adaptive.dart';
 import '../widgets/settings/settings_archive_page.dart';
 import '../widgets/wenku/reading_charts.dart';
 import '../widgets/wenku/wenku_ui.dart';
-import 'detail_page.dart';
+import 'local_book_opener.dart';
 
 /// 统计：沿用 Wenku8 Flutter 的档案页骨架与图表语汇，数据来自 fqapp 本机
 /// 阅读历史与阅读时长。
@@ -68,17 +68,16 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
   bool _storeDirty = true;
   int _rhythmSelected = _rhythmDays - 1;
 
+  // 统计只统计本机能打开的书：历史里可能还留着旧版本的短剧/漫剧条目，
+  // 它们打不开，也不该再出现在阅读排行里。
   List<ReadingRankItem> get _visibleRank => _stats.rank
-      .where(
-        (item) =>
-            DramaFeaturePreferences.allowsKind(item.entry['kind']?.toString()),
-      )
+      .where((item) => item.entry['kind']?.toString() != 'video' &&
+          item.entry['kind']?.toString() != 'manju')
       .toList();
 
   @override
   void initState() {
     super.initState();
-    DramaFeaturePreferences.instance.enabled.addListener(_onDramaChanged);
     _historyChanges = LibraryStore.instance.historyListenable
       ..addListener(_scheduleStoreReload);
     _readTimeChanges = LibraryStore.instance.readTimeListenable
@@ -102,7 +101,6 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
 
   @override
   void dispose() {
-    DramaFeaturePreferences.instance.enabled.removeListener(_onDramaChanged);
     _reloadTimer?.cancel();
     _historyChanges.removeListener(_scheduleStoreReload);
     _readTimeChanges.removeListener(_scheduleStoreReload);
@@ -110,7 +108,6 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
     super.dispose();
   }
 
-  void _onDramaChanged() => setState(() {});
 
   void _scheduleStoreReload() {
     _storeDirty = true;
@@ -138,23 +135,28 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
     });
   }
 
-  void _openEntry(Map<String, dynamic> entry) {
-    openBookDetail(
-      context,
-      MediaItem(
-        id: historyContentId(entry),
-        title: '${entry['title'] ?? ''}',
-        cover: '${entry['cover'] ?? ''}',
-        author: '${entry['author'] ?? ''}',
-        badge: '',
-        ep: '',
-        kind: '${entry['kind'] ?? 'book'}',
-        source: historySource(entry),
-        seriesId: entry['seriesId']?.toString(),
-        episodeId: entry['episodeId']?.toString(),
-      ),
-      entry: BookOpenEntry.shelf,
+  Future<void> _openEntry(Map<String, dynamic> entry) async {
+    final item = MediaItem(
+      id: historyContentId(entry),
+      title: '${entry['title'] ?? ''}',
+      cover: '${entry['cover'] ?? ''}',
+      author: '${entry['author'] ?? ''}',
+      badge: '',
+      ep: '',
+      kind: '${entry['kind'] ?? 'book'}',
+      source: historySource(entry),
+      seriesId: entry['seriesId']?.toString(),
+      episodeId: entry['episodeId']?.toString(),
     );
+    // 统计页只认识本地书：列表里的条目都是从阅读历史里汇总来的，只有本地
+    // 导入 / 网盘下载的书还能真正打开，其余条目仅作阅读记录展示。
+    if (!ImportedBookStore.isLocalBookId(item.id)) return;
+    final opened = await openLocalBook(context, item);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('本地书籍文件不可用')));
+    }
   }
 
   @override

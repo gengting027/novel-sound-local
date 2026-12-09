@@ -415,10 +415,7 @@ extension _ReaderPagePreferences on _ReaderPageState {
   void _setControlsVisible(bool visible) {
     if (visible) _pauseAutoTurn();
     if (visible != _controlsVisible) _dismissReaderNotice();
-    if (!visible) {
-      _cancelVideoOpen();
-      _finishChapterPreview();
-    }
+    if (!visible) _finishChapterPreview();
     _setState(() => _controlsVisibility.value = visible);
     if (_reduceReaderMotion || _effectivePreset.isEink) {
       _chrome.value = visible ? 1 : 0;
@@ -491,10 +488,6 @@ extension _ReaderPagePreferences on _ReaderPageState {
   }
 
   void _previewPreferences(ReaderPreferences preferences) {
-    if (!preferences.showVideoButton ||
-        preferences.videoChapterSync != _preferences.videoChapterSync) {
-      _cancelVideoOpen();
-    }
     if (!_settingsPreviewActive) {
       _captureScrollProgress(updateTextOffset: true);
     } else if (_settingsPreviewSourceOffset case final source?) {
@@ -540,7 +533,6 @@ extension _ReaderPagePreferences on _ReaderPageState {
     if (titleFontChanged) {
       unawaited(_loadTitleFont(preferences.style.text('titleFont')));
     }
-    if (_controlsVisible) unawaited(_loadVideoMatch());
   }
 
   Future<void> _showTextReplacement() async {

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/drama_feature_preferences.dart';
+import '../../models/media_item.dart';
 import '../home/home_chip.dart';
 
 /// Shared type chips for the bookshelf and its cached-content list.
@@ -33,7 +33,7 @@ class ShelfKindFilter extends StatelessWidget {
       final kinds = [
         for (final kind in labels.entries)
           if (includeHiddenKinds ||
-              DramaFeaturePreferences.allowsKind(kind.key))
+              isNovelKind(kind.key))
             kind,
       ];
       const gap = 6.0;

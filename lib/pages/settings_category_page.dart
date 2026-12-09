@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart' show Theme, Divider;
 
 import '../services/app_style_tokens.dart';
-import '../services/drama_feature_preferences.dart';
 import '../services/desktop_platform.dart' show isWindowsDesktop;
 import '../widgets/home/home_design.dart';
 import '../widgets/settings/classic_settings_icons.dart';
@@ -182,20 +181,8 @@ class _SettingsCategoryPageState extends State<SettingsCategoryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: DramaFeaturePreferences.instance.enabled,
-    builder: (context, enabled, _) => _buildPage(context, enabled),
-  );
-
-  Widget _buildPage(BuildContext context, bool dramaEnabled) {
+  Widget build(BuildContext context) {
     _anchor.track(AppStyleTokens.of(context).style);
-    if (!dramaEnabled && widget.title == '短剧设置') {
-      return SettingsScaffold(
-        title: widget.title,
-        showBack: Navigator.of(context).canPop(),
-        body: const SizedBox.shrink(),
-      );
-    }
     final items = widget.itemsBuilder?.call(context) ?? widget.items;
     if (!isWindowsDesktop) {
       final classic = AppStyleTokens.of(context).isClassic;

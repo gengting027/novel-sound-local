@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'api_client.dart';
 import 'backend_transport.dart';
+import 'reader_load_exception.dart';
 
 final _hasCuratedText = RegExp(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]');
 
@@ -16,6 +17,7 @@ final _hasCuratedText = RegExp(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]');
 // Note: 错误文案映射的取舍(CJK 才透传)与审查批次记录 — 见
 // .agents/notes/implemented/bug-fix/2026-09-19-cross-review-batch-fixes.md
 String userFacingError(Object error) {
+  if (error is ReaderLoadException) return error.message;
   if (error is ApiException) {
     // The client's own exceptions carry curated Chinese messages ('正文为空',
     // '搜索失败'); a bare upstream code like `NO_THIS_TONE` is not user text.
