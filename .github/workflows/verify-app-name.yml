@@ -1,0 +1,29 @@
+name: Verify app name
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download the released APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download v1.0.207 -R "$GITHUB_REPOSITORY" \
+            -p 'app-arm64-v8a-release.apk' -D dl
+          ls -l dl
+
+      - name: Dump the manifest badging
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          aapt2="$(ls -1 "$sdk"/build-tools/*/aapt2 | sort -V | tail -1)"
+          "$aapt2" dump badging dl/app-arm64-v8a-release.apk | grep -E "^(package|application-label|application-label-zh|sdkVersion|targetSdkVersion)" | head -12
