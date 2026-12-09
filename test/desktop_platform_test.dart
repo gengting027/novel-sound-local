@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fqapp/services/app_log.dart';
 import 'package:fqapp/services/desktop_platform.dart';
 import 'package:fqapp/services/book_txt_export.dart';
-import 'package:fqapp/services/desktop_media.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fqapp/services/platform_channel.dart';
 import 'package:fqapp/services/linux_platform.dart';
@@ -462,12 +461,6 @@ void main() {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       expect(playbackAppIsActive(AppLifecycleState.inactive), isTrue);
       expect(playbackAppIsActive(AppLifecycleState.hidden), isFalse);
-      if (Platform.isLinux) {
-        expect(
-          desktopCoreLibraryPath(),
-          '${File(Platform.resolvedExecutable).parent.path}/lib/libfqapi_core.so',
-        );
-      }
     },
   );
 

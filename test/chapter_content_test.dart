@@ -1,10 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-
-import 'package:fqapp/services/api_client.dart';
 import 'package:fqapp/services/chapter_text_formatter.dart';
 
 void main() {
@@ -242,100 +236,6 @@ void main() {
     );
   });
 
-  test(
-    'API uses the decrypted illustration source and encodes chapter IDs',
-    () async {
-      final requests = <Uri>[];
-      final api = ApiClient(
-        baseUrl: 'http://backend.test',
-        client: MockClient((request) async {
-          requests.add(request.url);
-          return _json({
-            'code': 0,
-            'data': {
-              'content_decrypted': true,
-              'content': '<p>正文</p><img src="https://images.test/a"/>',
-            },
-          });
-        }),
-      );
-      final content = await api.chapterContent('chapter/with?reserved&chars');
-      expect(requests.single.pathSegments, [
-        'api',
-        'v1',
-        'chapters',
-        'chapter/with?reserved&chars',
-        'novel',
-      ]);
-      expect(content.images, hasLength(1));
-      expect(content.illustrationsChecked, isTrue);
-    },
-  );
-
-  for (final unavailable in ['ciphertext', 'failure', 'empty']) {
-    test(
-      'API $unavailable falls back to readable text and marks it incomplete',
-      () async {
-        final paths = <String>[];
-        final api = ApiClient(
-          baseUrl: 'http://backend.test',
-          client: MockClient((request) async {
-            paths.add(request.url.path);
-            if (request.url.path.endsWith('/novel')) {
-              return switch (unavailable) {
-                'failure' => _json({
-                  'code': 500,
-                  'message': 'unavailable',
-                }, status: 500),
-                'empty' => _json({
-                  'code': 0,
-                  'data': {
-                    'content_decrypted': true,
-                    'content': '<script>hidden</script>',
-                  },
-                }),
-                _ => _json({
-                  'code': 0,
-                  'data': {'content': 'encryptedBytesMustNotReachTheReader'},
-                }),
-              };
-            }
-            return _json({
-              'code': 200,
-              'data': {'content': '<p>&lt;b&gt;正文&lt;/b&gt;</p>'},
-            });
-          }),
-        );
-        final content = await api.chapterContent('chapter');
-        expect(paths, [
-          '/api/v1/chapters/chapter/novel',
-          '/api/v1/chapters/chapter',
-        ]);
-        expect(_sequence(content), ['<b>正文</b>']);
-        expect(content.illustrationsChecked, isFalse);
-      },
-    );
-  }
-
-  test('API image-only chapters do not fall back to the text source', () async {
-    var count = 0;
-    final api = ApiClient(
-      baseUrl: 'http://backend.test',
-      client: MockClient((request) async {
-        count++;
-        return _json({
-          'code': 0,
-          'data': {
-            'content_decrypted': true,
-            'content': '<img src="https://images.test/a"/>',
-          },
-        });
-      }),
-    );
-    expect((await api.chapterContent('chapter')).images, hasLength(1));
-    expect(count, 1);
-  });
-
   // The official 从本段听 needs no extra endpoint: an audio chapter ships the
   // spoken timeline inline as `<span start_time>`. Verified against the live
   // backend for 6 chapters x 4 tones; see
@@ -404,7 +304,7 @@ void main() {
   });
 
   // The reader used to render `{!-- PGC_VOICE:{...} --}` as the chapter's first
-  // paragraph. The 段评 previews already dropped it.
+  // paragraph.
   group('inline content markers', () {
     test('the audiobook header never reaches the page or the legacy text', () {
       final content = parseChapterContent(
@@ -454,9 +354,3 @@ List<String> _sequence(ChapterContent content) => [
       ChapterTableBlock() => 'table',
     },
 ];
-
-http.Response _json(Object payload, {int status = 200}) => http.Response(
-  jsonEncode(payload),
-  status,
-  headers: {'content-type': 'application/json; charset=utf-8'},
-);

@@ -232,10 +232,6 @@ extension _ReaderPageContent on _ReaderPageState {
     ReaderSelectionScope scope,
   ) {
     final spec = layout.spec;
-    // The scroll list re-renders the measured span, so the bubble is already in
-    // it. Its size still depends on this list's own constraints, and the
-    // painter's placeholder was measured at spec.width — the same width, so the
-    // two agree without a second measurement pass.
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.depth != 0) return false;
@@ -340,24 +336,6 @@ extension _ReaderPageContent on _ReaderPageState {
                   ),
                 ),
                 const SizedBox(width: 16),
-                if (_ideas.isNotEmpty)
-                  OutlinedButton.icon(
-                    key: const ValueKey('reader-scroll-chapter-comments'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: () => unawaited(
-                      _showIdeas(focusParaIndex: _chapterEndParagraph()),
-                    ),
-                    icon: const Icon(LucideIcons.message_square, size: 18),
-                    label: Text(
-                      '本章评论 ${_ideas.total}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, height: 1.4),
-                    ),
-                  ),
-                if (_ideas.isNotEmpty) const SizedBox(width: 16),
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(

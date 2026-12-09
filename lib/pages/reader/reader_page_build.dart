@@ -858,17 +858,9 @@ extension _ReaderPageBuild on _ReaderPageState {
       builder: (context, _, _) => ReaderClassicToolbar(
         preset: preset,
         showCache: !widget.localOnly && !_readerBookIsImported,
-        showComments:
-            !_readerBookIsImported &&
-            !_loading &&
-            _error == null &&
-            _ideas.total > 0 &&
-            _chapterEndParagraph() != null,
         inShelf: inShelf(_shelfEntry),
         onBack: () => Navigator.of(context).pop(),
         onCache: () => unawaited(_showCache()),
-        onComments: () =>
-            unawaited(_showIdeas(focusParaIndex: _chapterEndParagraph())),
         onShelf: () => unawaited(
           toggleShelf(context, _shelfEntry, onMessage: _showMessage),
         ),
@@ -914,17 +906,6 @@ extension _ReaderPageBuild on _ReaderPageState {
                 icon: CupertinoIcons.tray_arrow_down,
                 label: '缓存',
                 onPressed: () => Navigator.pop(menu, 'cache'),
-              ),
-            if (!_loading &&
-                _error == null &&
-                _ideas.total > 0 &&
-                _chapterEndParagraph() != null)
-              GlassMenuItem(
-                key: ValueKey('${keyPrefix}reader-toolbar-chapter-comments'),
-                icon: CupertinoIcons.chat_bubble,
-                label: '本章评论',
-                order: 1,
-                onPressed: () => Navigator.pop(menu, 'comments'),
               ),
             GlassMenuItem(
               key: ValueKey('${keyPrefix}reader-shelf-button'),
@@ -974,8 +955,6 @@ extension _ReaderPageBuild on _ReaderPageState {
     switch (action) {
       case 'cache':
         await _showCache();
-      case 'comments':
-        await _showIdeas(focusParaIndex: _chapterEndParagraph());
       case 'shelf':
         await toggleShelf(context, _shelfEntry);
       case 'bookmarks':

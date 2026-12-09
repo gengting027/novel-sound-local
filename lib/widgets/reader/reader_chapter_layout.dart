@@ -9,10 +9,8 @@ import '../../services/reader_preferences.dart';
 import '../../services/reader_dialogue.dart';
 import '../../services/text_replacement_engine.dart';
 import '../../services/reader_underline_store.dart';
-import 'reader_bubble.dart';
 import 'reader_illustration.dart';
 import 'reader_downloaded_illustration.dart';
-import '../../models/chapter_ideas.dart';
 import 'reader_text_selection.dart';
 import 'reader_theme.dart';
 import 'reader_rule_rendering.dart';
@@ -203,8 +201,7 @@ class ReaderContentBlock {
   final List<ReaderTitlePiece> titlePieces;
   final ChapterIllustrationScope? illustrationScope;
 
-  /// Upstream paragraph id, when the source carried one. Paragraph-comment
-  /// bubbles are keyed by this, not by the block's ordinal position.
+  /// Upstream paragraph id, when the source carried one.
   ///
   /// The 听书 timeline addresses text by this id too, so listen-along
   /// highlighting resolves through it rather than through [index].
@@ -227,13 +224,6 @@ class ReaderContentBlock {
   /// Start of this paragraph's audio in the chapter, in milliseconds, when the
   /// chapter shipped a spoken timeline. 从本段听 seeks to this.
   final int? startMs;
-
-  /// Paragraph-comment count rendered as a bubble at the end of the last line;
-  /// null when the paragraph has none or the upstream gate did not pass.
-  final int? bubbleCount;
-
-  /// Which official mask the bubble uses; see [bubbleCount].
-  final ParagraphBubbleVariant? bubbleVariant;
 
   /// Whether this paragraph carries a locally saved 划线.
   final bool underlined;
@@ -258,8 +248,6 @@ class ReaderContentBlock {
     this.paraIndex,
     this.textId,
     this.startMs,
-    this.bubbleCount,
-    this.bubbleVariant,
     this.underlined = false,
     this.blkSpans = const [],
   });
@@ -270,7 +258,6 @@ class ReaderContentBlock {
   bool get isCode => code != null;
   bool get isTable => table != null;
   bool get isProse => !isImage && !isCode && !isTable;
-  bool get hasBubble => bubbleCount != null;
 }
 
 /// Translates a TTS sentence range into layout display-text coordinates.
@@ -547,13 +534,9 @@ class ReaderChapterLayout {
     required ReaderLayoutSpec spec,
     TextReplacementResult? replacement,
     ChapterIllustrationScope? illustrationScope,
-    Map<int, int> paragraphBubbles = const {},
-    Map<int, ParagraphBubbleVariant> paragraphBubbleVariants = const {},
     Set<int> underlinedParagraphs = const {},
     Map<int, List<ChapterImage>> inlineImages = const {},
     double inlineImageHeight = .65,
-    Widget Function(int paraIndex, int count, ParagraphBubbleVariant variant)?
-    bubbleBuilder,
   }) {
     final source = replacement?.source ?? content;
     final body = spec.preferences.style.flag('_removeSameTitle', true)
@@ -645,15 +628,6 @@ class ReaderChapterLayout {
       final blkSpans = element is ChapterParagraph
           ? element.blkSpans
           : const <ChapterBlkSpan>[];
-      final bubbleCount = paraIndex == null
-          ? null
-          : paragraphBubbles[paraIndex];
-      final bubbleVariant = paraIndex == null
-          ? ParagraphBubbleVariant.plain
-          : paragraphBubbleVariants[paraIndex] ?? ParagraphBubbleVariant.plain;
-      final bubble = bubbleCount == null || bubbleBuilder == null
-          ? null
-          : bubbleBuilder(paraIndex!, bubbleCount, bubbleVariant);
       final blockIndex = blocks.length;
       // The title is block 0 and is not an editable paragraph, so the ordinal
       // used for identity starts at the first body paragraph. The title itself
@@ -710,9 +684,6 @@ class ReaderChapterLayout {
               textId: textId,
               startMs: startMs,
               blkSpans: blkSpans,
-              bubbleCount: bubbleCount,
-              bubbleVariant: bubbleVariant,
-              bubble: bubble,
               underlined: underlined,
             );
       blocks.add(block);
@@ -1039,38 +1010,10 @@ class ReaderChapterLayout {
     );
   }
 
-  /// The bubble placeholder sized so the trailing glyph and the bubble never
-  /// overlap; null when the block carries no bubble.
-  static PlaceholderDimensions? _bubblePlaceholder({
-    required TextStyle style,
-    required ReaderLayoutSpec spec,
-    required ParagraphBubbleVariant? variant,
-    required int? count,
-  }) {
-    if (count == null) return null;
-    final scale = spec.textScaler.scale(style.fontSize!) / style.fontSize!;
-    final metrics = ReaderBubbleMetrics.forFontSize(
-      spec.textScaler.scale(style.fontSize!),
-      variant: variant ?? ParagraphBubbleVariant.plain,
-    ).forCount(count).configured();
-    // The bubble's own left gap is inside the widget, so its placeholder
-    // width has to include it. RenderParagraph wraps the WidgetSpan child in
-    // an auto-scaling box (the same `scale` the indent placeholder uses), so
-    // the measured box must be scaled too or the last line is measured short
-    // and the bubble is clipped.
-    return PlaceholderDimensions(
-      size: Size(
-        (metrics.width + ReaderBubbleMetrics.gap) * scale,
-        metrics.height * scale,
-      ),
-      alignment: PlaceholderAlignment.middle,
-    );
-  }
-
   /// A laid-out painter matching what [ReaderBlockText] renders, for
   /// selection hit-testing and per-glyph boxes. Placeholders mirror the
-  /// measured span exactly (indent, plus the bubble when the block carries
-  /// one) — [TextPainter.setPlaceholderDimensions] asserts the counts match.
+  /// measured span exactly (the indent) —
+  /// [TextPainter.setPlaceholderDimensions] asserts the counts match.
   /// The caller owns and disposes the painter.
   static TextPainter blockPainter(
     ReaderContentBlock block,
@@ -1078,11 +1021,6 @@ class ReaderChapterLayout {
   ) {
     final title = block.isTitle;
     final style = title ? spec.titleStyle : spec.bodyStyle;
-    var placeholders = 0;
-    block.span.visitChildren((span) {
-      if (span is PlaceholderSpan) placeholders++;
-      return true;
-    });
     final painter = TextPainter(
       text: block.span,
       textAlign: block.align,
@@ -1091,16 +1029,7 @@ class ReaderChapterLayout {
       locale: const Locale('zh', 'CN'),
     );
     if (!title && block.isProse) {
-      painter.setPlaceholderDimensions([
-        _indentPlaceholder(style, spec),
-        if (placeholders >= 2)
-          ?_bubblePlaceholder(
-            style: style,
-            spec: spec,
-            variant: block.bubbleVariant,
-            count: block.bubbleCount,
-          ),
-      ]);
+      painter.setPlaceholderDimensions([_indentPlaceholder(style, spec)]);
     }
     painter.layout(minWidth: spec.width, maxWidth: spec.width);
     return painter;
@@ -1180,9 +1109,6 @@ class ReaderChapterLayout {
     int? textId,
     int? startMs,
     List<ChapterBlkSpan> blkSpans = const [],
-    int? bubbleCount,
-    ParagraphBubbleVariant? bubbleVariant,
-    Widget? bubble,
     bool underlined = false,
   }) {
     final title = index == 0;
@@ -1212,12 +1138,6 @@ class ReaderChapterLayout {
         ? TextAlign.justify
         : TextAlign.start;
     final indent = _indentWidth(style, spec);
-    // The bubble rides at the very end of the paragraph's text, so it follows
-    // the last line and wraps only when that line has no room left. Measuring it
-    // as a placeholder keeps paint and measurement in agreement.
-    final bubbleSpan = bubble == null || bubbleCount == null
-        ? null
-        : WidgetSpan(alignment: PlaceholderAlignment.middle, child: bubble);
     final span = TextSpan(
       style: underlined && !title ? bodyStyle : style,
       children: [
@@ -1235,7 +1155,6 @@ class ReaderChapterLayout {
           sourceStart: start - ruleContextStart,
           documentText: documentText,
         ),
-        ?bubbleSpan,
       ],
     );
     if (text.isEmpty) {
@@ -1255,8 +1174,6 @@ class ReaderChapterLayout {
         textId: textId,
         startMs: startMs,
         blkSpans: blkSpans,
-        bubbleCount: bubbleCount,
-        bubbleVariant: bubbleVariant,
         underlined: underlined,
       );
     }
@@ -1269,24 +1186,15 @@ class ReaderChapterLayout {
     );
     try {
       if (!title) {
-        painter.setPlaceholderDimensions([
-          _indentPlaceholder(style, spec),
-          ?_bubblePlaceholder(
-            style: style,
-            spec: spec,
-            variant: bubbleVariant,
-            count: bubbleCount,
-          ),
-        ]);
+        painter.setPlaceholderDimensions([_indentPlaceholder(style, spec)]);
       }
       painter.layout(minWidth: spec.width, maxWidth: spec.width);
       final metricsList = painter.computeLineMetrics();
       final starts = <int>[];
       final tops = <double>[];
-      // One placeholder per `\uFFFC`: the paragraph indent, then the bubble.
+      // One placeholder per `\uFFFC`: the paragraph indent.
       final leading = title ? 0 : 1;
-      final plainText =
-          '${title ? '' : '\uFFFC'}$text${bubbleSpan == null ? '' : '\uFFFC'}';
+      final plainText = '${title ? '' : '\uFFFC'}$text';
       var cursor = 0;
       for (final line in metricsList) {
         // Hit-testing by y can jump into another line's emoji/RTL glyph box.
@@ -1314,8 +1222,6 @@ class ReaderChapterLayout {
       }
       // Some fallback fonts wrap a multi-codepoint emoji onto several lines.
       // Such a cluster, and any indent-only line, must stay on the same page.
-      // A line holding only the bubble also has no cut of its own: it keeps
-      // riding with the previous line so the bubble never lands alone.
       final cuts = <int>[0];
       for (var i = 1; i < starts.length; i++) {
         if (starts[i] > starts[cuts.last] &&
@@ -1348,8 +1254,6 @@ class ReaderChapterLayout {
         textId: textId,
         startMs: startMs,
         blkSpans: blkSpans,
-        bubbleCount: bubbleCount,
-        bubbleVariant: bubbleVariant,
         underlined: underlined,
       );
     } finally {

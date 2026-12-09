@@ -3,56 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fqapp/services/chapter_text_formatter.dart';
-import 'package:fqapp/models/chapter_ideas.dart';
-import 'package:fqapp/widgets/reader/reader_joined_chapter_end.dart';
 import 'package:fqapp/services/reader_preferences.dart';
 import 'package:fqapp/widgets/reader/reader_chapter_layout.dart';
 import 'package:fqapp/widgets/reader/reader_joined_scroll.dart';
 
 void main() {
-  testWidgets('chapter comments fit the measured footer with large text', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(280, 600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    const ideas = ChapterIdeas(
-      paragraphs: [ParagraphIdeas(paraIndex: 10000, count: 12)],
-    );
-    for (final scale in [1.0, 2.0, 3.0]) {
-      final scaler = TextScaler.linear(scale);
-      var opened = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(textScaler: scaler),
-            child: Scaffold(
-              body: SizedBox(
-                width: 280,
-                height: ReaderJoinedChapterEnd.height(scaler, true),
-                child: ReaderJoinedChapterEnd(
-                  index: 0,
-                  ideas: ideas,
-                  onComments: () => opened = true,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      final comments = find.byKey(
-        const ValueKey('reader-joined-chapter-comments-0'),
-      );
-      expect(
-        tester.getBottomLeft(comments).dy,
-        lessThanOrEqualTo(tester.getTopLeft(find.text('本章完')).dy),
-      );
-      await tester.tap(comments);
-      await tester.pumpAndSettle();
-      expect(opened, isTrue);
-      expect(tester.takeException(), isNull, reason: 'text scale $scale');
-    }
-  });
-
   testWidgets('prepending a chapter preserves the very first painted frame', (
     tester,
   ) async {
@@ -124,8 +79,5 @@ JoinedReaderChapter _chapter(int index) {
     content,
     null,
     ReaderChapterLayout(title: '章节 $index', content: content, spec: spec),
-    ideas: const ChapterIdeas(
-      paragraphs: [ParagraphIdeas(paraIndex: 10000, count: 12)],
-    ),
   );
 }

@@ -695,13 +695,6 @@ class _ReaderPreferencesPageState extends State<ReaderPreferencesPage>
                   ),
                 ),
               ),
-              _switchRow(
-                '显示段评',
-                _value.showParagraphBubbles,
-                (enabled) => _apply(
-                  (value) => value.copyWith(showParagraphBubbles: enabled),
-                ),
-              ),
               _navRow(label: '点击区域', onTap: _editTapZones),
             ]),
           ],

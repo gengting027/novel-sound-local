@@ -22,7 +22,6 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../widgets/desktop_login.dart';
-import 'desktop_media.dart';
 import 'desktop_window_geometry.dart';
 import 'app_log.dart';
 import 'platform_channel.dart';
@@ -1751,28 +1750,15 @@ class _DesktopPlayer {
   late final VideoController video;
   final subscriptions = <StreamSubscription<dynamic>>[];
   final ready = Completer<void>();
-  DesktopMedia? media;
   bool disposed = false;
   bool _reopening = false;
   Future<void> _reopenQueue = Future<void>.value();
   Future<void> open(String url, String key, {Object? startPositionMs}) async {
     ready.future.ignore();
     try {
-      var playbackUrl = url;
-      if (key.isNotEmpty) {
-        final session = await DesktopMedia.open(url, key);
-        if (disposed) {
-          session.close();
-          return;
-        }
-        media = session;
-        playbackUrl = session.url;
-      }
-      // Plain audio/video follows the original URI player contract. Some
-      // public audio origins return 200 only and must not require CENC Range I/O.
       if (disposed) return;
       await player.open(
-        desktopPlaybackMedia(playbackUrl, startPositionMs),
+        desktopPlaybackMedia(url, startPositionMs),
         play: false,
       );
       AppLog.d('desktop-player', 'id=$id opened paused');
@@ -1786,7 +1772,6 @@ class _DesktopPlayer {
       if (!disposed) {
         emit({'playerId': id, 'type': 'error', 'value': value});
       }
-      media?.close();
     }
   }
 
@@ -1802,26 +1787,12 @@ class _DesktopPlayer {
 
   Future<void> _reopen(String url, String key, int request) async {
     if (disposed) return;
-    DesktopMedia? nextMedia;
-    final previousMedia = media;
     _reopening = true;
     try {
-      var playbackUrl = url;
-      if (key.isNotEmpty) {
-        final session = await DesktopMedia.open(url, key);
-        nextMedia = session;
-        if (disposed) {
-          session.close();
-          return;
-        }
-        playbackUrl = session.url;
-      }
       if (disposed) return;
-      await player.open(desktopPlaybackMedia(playbackUrl, null), play: false);
+      await player.open(desktopPlaybackMedia(url, null), play: false);
       AppLog.d('desktop-player', 'id=$id reopened paused');
       if (disposed) return;
-      media = nextMedia;
-      previousMedia?.close();
       _reopening = false;
       for (final entry in {
         'position': player.state.position.inMilliseconds,
@@ -1840,7 +1811,6 @@ class _DesktopPlayer {
       });
       _size();
     } catch (error) {
-      nextMedia?.close();
       final value = desktopOpenFailure(id, error);
       if (!disposed) {
         emit({
@@ -1852,7 +1822,6 @@ class _DesktopPlayer {
       }
     } finally {
       _reopening = false;
-      if (disposed) nextMedia?.close();
     }
   }
 
@@ -1901,10 +1870,6 @@ class _DesktopPlayer {
     for (final subscription in subscriptions) {
       await subscription.cancel();
     }
-    try {
-      await player.dispose();
-    } finally {
-      media?.close();
-    }
+    await player.dispose();
   }
 }

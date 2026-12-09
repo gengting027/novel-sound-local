@@ -16,11 +16,9 @@ class ReaderClassicToolbar extends StatelessWidget {
     super.key,
     required this.preset,
     required this.showCache,
-    required this.showComments,
     required this.inShelf,
     required this.onBack,
     required this.onCache,
-    required this.onComments,
     required this.onShelf,
     required this.onShare,
     required this.onMore,
@@ -28,11 +26,9 @@ class ReaderClassicToolbar extends StatelessWidget {
 
   final ReaderThemePreset preset;
   final bool showCache;
-  final bool showComments;
   final bool inShelf;
   final VoidCallback onBack;
   final VoidCallback onCache;
-  final VoidCallback onComments;
   final VoidCallback onShelf;
   final VoidCallback? onShare;
   final VoidCallback onMore;
@@ -82,13 +78,6 @@ class ReaderClassicToolbar extends StatelessWidget {
                       LucideIcons.download,
                       '缓存',
                       onCache,
-                    ),
-                  if (showComments)
-                    _action(
-                      'reader-toolbar-chapter-comments',
-                      LucideIcons.message_circle,
-                      '本章评论',
-                      onComments,
                     ),
                   if (onShare != null)
                     _action(

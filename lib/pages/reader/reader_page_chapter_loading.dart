@@ -124,11 +124,7 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
         return;
       }
       final cacheKey = '${widget.bookId}\u0000${chapter.itemId}';
-      final cachedIdeas = _ideasCache[cacheKey];
       final cachedUnderlines = _underlineCache[cacheKey];
-      final ideas = cachedIdeas?.version == chapter.version
-          ? cachedIdeas!.ideas
-          : ChapterIdeas.empty;
       final underlines = cachedUnderlines?.version == chapter.version
           ? cachedUnderlines
           : null;
@@ -142,10 +138,8 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
         // Reuse the last known decorations when the same chapter version is
         // opened again. This keeps the first layout identical to the final one;
         // refetching below may still update them if the data changed.
-        _ideas = ideas;
         _underlines = underlines?.ids ?? const {};
         _rangeUnderlines = underlines?.ranges ?? const [];
-        if (cachedIdeas != null) ++_ideasRevision;
         if (underlines != null) ++_underlineRevision;
         _selection = null;
         _selectionBarOpen = false;
@@ -161,7 +155,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
         _showMessage('本章替换失败，已显示原文：${replacement.error}');
       }
       unawaited(_prefetchAround(_index));
-      unawaited(_loadIdeas(chapter, generation));
       unawaited(_loadUnderlines());
       if (!loaded.fetched && content.needsRefresh()) {
         unawaited(

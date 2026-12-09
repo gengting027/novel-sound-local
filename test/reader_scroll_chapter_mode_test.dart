@@ -1,14 +1,9 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fqapp/models/media_item.dart';
-import 'package:fqapp/models/book_comment.dart';
-import 'package:fqapp/models/chapter_ideas.dart';
-import 'package:fqapp/services/chapter_text_formatter.dart';
 import 'package:fqapp/pages/reader_page.dart';
 import 'package:fqapp/services/reader_preferences.dart';
 import 'package:fqapp/services/reader_underline_store.dart';
@@ -60,78 +55,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'chapter-end comments resolve the visible chapter, including neighbours',
-    (tester) async {
-      final resolved = <String>[];
-      await _mountReader(
-        tester,
-        MemoryReaderStore(),
-        loader: (_) async => '短章正文。',
-        ideasLoader: (id) async => ChapterIdeas(
-          paragraphs: [
-            ParagraphIdeas(
-              paraIndex: 10000 + int.parse(id.substring(1)),
-              count: 12,
-            ),
-          ],
-        ),
-        commentResolver: (id, paragraph, _) async {
-          resolved.add('$id:${paragraph.paraIndex}');
-          return BookCommentPage(
-            comments: [BookComment(id: id, text: '$id 的章末评论')],
-          );
-        },
-      );
-      final state = tester.state<ReaderJoinedScrollState>(
-        find.byType(ReaderJoinedScroll),
-      );
-      // The next short chapter's footer is visible while chapter 0 is active.
-      expect(state.position!.index, 0);
-      final next = find.byKey(
-        const ValueKey('reader-joined-chapter-comments-1'),
-      );
-      expect(next.hitTestable(), findsOneWidget);
-      await tester.tap(next);
-      await pumpReaderAndSettle(tester);
-      expect(resolved, ['c1:10001']);
-      expect(find.text('c1 的章末评论'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('reader-ideas-close')));
-      await pumpReaderAndSettle(tester);
-      for (final index in [0, 7]) {
-        state.jumpToChapterOffset(
-          index,
-          state.chapterAt(index)?.layout.contentHeight ?? 0,
-        );
-        await pumpReaderAndSettle(tester);
-        // The final chapter is loaded by walking through the joined window.
-        if (index == 0) {
-          await tester.tap(
-            find.byKey(ValueKey('reader-joined-chapter-comments-$index')),
-          );
-          await pumpReaderAndSettle(tester);
-          expect(resolved.last, 'c0:10000');
-          await tester.tap(find.byKey(const Key('reader-ideas-close')));
-          await pumpReaderAndSettle(tester);
-          for (var i = 1; i < 8; i++) {
-            state.jumpToChapterOffset(i, 0);
-            await pumpReaderAndSettle(tester);
-          }
-        } else {
-          final footer = find.byKey(
-            ValueKey('reader-joined-chapter-comments-$index'),
-          );
-          await tester.ensureVisible(footer);
-          await tester.tap(footer);
-          await pumpReaderAndSettle(tester);
-          expect(resolved.last, 'c7:10007');
-          expect(find.text('c7 的章末评论'), findsOneWidget);
-        }
-      }
-      expect(tester.takeException(), isNull);
-    },
-  );
-
   testWidgets('crossing a joined chapter keeps ballistic scrolling alive', (
     tester,
   ) async {
@@ -150,48 +73,6 @@ void main() {
     expect(controller.position.isScrollingNotifier.value, isTrue);
     await pumpReaderAndSettle(tester);
   });
-
-  testWidgets(
-    'adjacent bubbles are prepared before joining and retained across chapters',
-    (tester) async {
-      final nextIdeas = Completer<ChapterIdeas>();
-      final requests = <String, int>{};
-      const ideas = ChapterIdeas(
-        paragraphs: [ParagraphIdeas(paraIndex: 0, count: 12)],
-      );
-      await _mountReader(
-        tester,
-        MemoryReaderStore(),
-        loader: (chapter) async => parseChapterContent(
-          List.generate(
-            35,
-            (i) => '<p idx="$i">${chapter.title} 段落 $i 的正文。</p>',
-          ).join(),
-        ).toCacheText(),
-        ideasLoader: (id) async {
-          requests.update(id, (value) => value + 1, ifAbsent: () => 1);
-          return id == 'c1' ? nextIdeas.future : ideas;
-        },
-        settle: false,
-      );
-      final state = tester.state<ReaderJoinedScrollState>(
-        find.byType(ReaderJoinedScroll),
-      );
-      expect(state.chapterAt(1), isNull);
-      final outgoing = state.chapterAt(0)!.layout;
-      expect(outgoing.blocks[1].bubbleCount, 12);
-      nextIdeas.complete(ideas);
-      await pumpReaderAndSettle(tester);
-      final incoming = state.chapterAt(1)!.layout;
-      expect(incoming.blocks[1].bubbleCount, 12);
-      state.jumpToChapterOffset(1, 120);
-      await pumpReaderAndSettle(tester);
-      expect(state.chapterAt(0)!.layout, same(outgoing));
-      expect(state.chapterAt(1)!.layout, same(incoming));
-      expect(state.chapterAt(1)!.ideas, same(ideas));
-      expect(requests['c1'], 1);
-    },
-  );
 
   testWidgets(
     'returning from pagination restores the new page in joined scrolling',
@@ -412,8 +293,6 @@ Future<void> _mountReader(
   WidgetTester tester,
   MemoryReaderStore store, {
   ChapterTextLoader? loader,
-  ChapterIdeasLoader? ideasLoader,
-  ParagraphCommentResolver? commentResolver,
   bool settle = true,
 }) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -423,20 +302,10 @@ Future<void> _mountReader(
     await pumpReaderAndSettle(tester);
     await tester.binding.setSurfaceSize(null);
   });
-  await pumpReaderWidget(
-    tester,
-    _readerApp(
-      store,
-      loader: loader,
-      ideasLoader: ideasLoader,
-      commentResolver: commentResolver,
-    ),
-  );
+  await pumpReaderWidget(tester, _readerApp(store, loader: loader));
   if (settle) {
     await pumpReaderAndSettle(tester);
   } else {
-    // The neighbour's ideas are intentionally pending. Its loading indicator
-    // keeps scheduling frames until the test completes that request.
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
@@ -450,8 +319,6 @@ Widget _readerApp(
   MemoryReaderStore store, {
   int start = 0,
   ChapterTextLoader? loader,
-  ChapterIdeasLoader? ideasLoader,
-  ParagraphCommentResolver? commentResolver,
 }) => MaterialApp(
   theme: ThemeData(splashFactory: NoSplash.splashFactory),
   home: ReaderPage(
@@ -466,7 +333,5 @@ Widget _readerApp(
     underlineStore: ReaderUnderlineStore(),
     chapterCache: MemoryChapterCache(),
     chapterLoader: loader ?? (chapter) async => _text(chapter),
-    ideasLoader: ideasLoader,
-    commentResolver: commentResolver,
   ),
 );

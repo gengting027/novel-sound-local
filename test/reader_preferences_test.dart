@@ -80,7 +80,6 @@ void main() {
       pageMode: ReaderPageMode.scroll,
       columnMode: ReaderColumnMode.dual,
       continuousReading: false,
-      showParagraphBubbles: false,
     );
 
     await expected.save();
@@ -105,7 +104,6 @@ void main() {
     expect(restored.pageMode, ReaderPageMode.scroll);
     expect(restored.columnMode, ReaderColumnMode.dual);
     expect(restored.continuousReading, isFalse);
-    expect(restored.showParagraphBubbles, isFalse);
   });
 
   test(
@@ -163,7 +161,6 @@ void main() {
       'reader_page_mode': 'unknown',
       'reader_column_mode': 'unknown',
       'reader_continuous_reading': 'yes',
-      'reader_show_paragraph_bubbles': 'yes',
     });
 
     final restored = await ReaderPreferences.load();
@@ -187,7 +184,6 @@ void main() {
     expect(restored.columnMode, ReaderColumnMode.auto);
     // A wrong-typed stored value falls back to the default (on).
     expect(restored.continuousReading, isTrue);
-    expect(restored.showParagraphBubbles, isTrue);
   });
 
   test('font size uses the imported range and unit steps', () async {

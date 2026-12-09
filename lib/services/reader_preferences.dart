@@ -166,7 +166,6 @@ class ReaderPreferences {
   static const _instantSwipeTurnKey = 'reader_instant_swipe_turn';
   static const _tapLeftTurnsNextKey = 'reader_tap_left_turns_next';
   static const _tapZonesKey = 'reader_tap_zones';
-  static const _showParagraphBubblesKey = 'reader_show_paragraph_bubbles';
   static const _showVideoButtonKey = 'reader_show_video_button';
   static const _videoChapterSyncKey = 'reader_video_chapter_sync';
   static const _desktopSidebarOpenKey = 'reader_desktop_sidebar_open';
@@ -287,9 +286,6 @@ class ReaderPreferences {
   /// 点击区域九宫格：9 个动作，行优先（上行 0-2，中行 3-5，下行 6-8）。
   final List<ReaderTapZoneAction> tapZones;
 
-  /// 段评气泡：段落末尾的评论数气泡，点按打开段评。默认开启。
-  /// 关闭只关气泡渲染，段评本身仍从段落菜单和章节末尾打开。
-  final bool showParagraphBubbles;
   final bool showVideoButton;
   final bool videoChapterSync;
   final bool desktopSidebarOpen;
@@ -366,7 +362,6 @@ class ReaderPreferences {
     this.instantSwipeTurn = false,
     this.tapLeftTurnsNext = false,
     this.tapZones = defaultReaderTapZones,
-    this.showParagraphBubbles = true,
     this.showVideoButton = true,
     this.videoChapterSync = true,
     this.desktopSidebarOpen = true,
@@ -432,7 +427,6 @@ class ReaderPreferences {
     bool? instantSwipeTurn,
     bool? tapLeftTurnsNext,
     List<ReaderTapZoneAction>? tapZones,
-    bool? showParagraphBubbles,
     bool? showVideoButton,
     bool? videoChapterSync,
     bool? desktopSidebarOpen,
@@ -524,7 +518,6 @@ class ReaderPreferences {
       instantSwipeTurn: instantSwipeTurn ?? this.instantSwipeTurn,
       tapLeftTurnsNext: tapLeftTurnsNext ?? this.tapLeftTurnsNext,
       tapZones: tapZones ?? this.tapZones,
-      showParagraphBubbles: showParagraphBubbles ?? this.showParagraphBubbles,
       showVideoButton: showVideoButton ?? this.showVideoButton,
       videoChapterSync: videoChapterSync ?? this.videoChapterSync,
       desktopSidebarOpen: desktopSidebarOpen ?? this.desktopSidebarOpen,
@@ -603,7 +596,6 @@ class ReaderPreferences {
       instantSwipeTurn: instantSwipeTurn,
       tapLeftTurnsNext: tapLeftTurnsNext,
       tapZones: ensureReaderTapZonesHaveMenu(tapZones),
-      showParagraphBubbles: showParagraphBubbles,
       showVideoButton: showVideoButton,
       videoChapterSync: videoChapterSync,
       desktopSidebarOpen: desktopSidebarOpen,
@@ -658,7 +650,6 @@ class ReaderPreferences {
     'instantSwipeTurn': instantSwipeTurn,
     'tapLeftTurnsNext': tapLeftTurnsNext,
     'tapZones': encodeReaderTapZones(tapZones),
-    'showParagraphBubbles': showParagraphBubbles,
     'showVideoButton': showVideoButton,
     'videoChapterSync': videoChapterSync,
     'desktopSidebarOpen': desktopSidebarOpen,
@@ -826,9 +817,6 @@ class ReaderPreferences {
               (map['tapZones'] as List).whereType<String>().toList(),
             )
           : defaults.tapZones,
-      showParagraphBubbles: map['showParagraphBubbles'] is bool
-          ? map['showParagraphBubbles'] as bool
-          : defaults.showParagraphBubbles,
       showVideoButton: map['showVideoButton'] is bool
           ? map['showVideoButton'] as bool
           : defaults.showVideoButton,
@@ -960,8 +948,6 @@ class ReaderPreferences {
       instantSwipeTurn: _boolean(preferences, _instantSwipeTurnKey) ?? false,
       tapLeftTurnsNext: _boolean(preferences, _tapLeftTurnsNextKey) ?? false,
       tapZones: _tapZones(preferences),
-      showParagraphBubbles:
-          _boolean(preferences, _showParagraphBubblesKey) ?? true,
       showVideoButton: _boolean(preferences, _showVideoButtonKey) ?? true,
       videoChapterSync: _boolean(preferences, _videoChapterSyncKey) ?? true,
       desktopSidebarOpen: _boolean(preferences, _desktopSidebarOpenKey) ?? true,
@@ -1074,7 +1060,6 @@ class ReaderPreferences {
         _tapZonesKey,
         encodeReaderTapZones(value.tapZones),
       ),
-      preferences.setBool(_showParagraphBubblesKey, value.showParagraphBubbles),
       preferences.setBool(_showVideoButtonKey, value.showVideoButton),
       preferences.setBool(_videoChapterSyncKey, value.videoChapterSync),
       preferences.setBool(_desktopSidebarOpenKey, value.desktopSidebarOpen),

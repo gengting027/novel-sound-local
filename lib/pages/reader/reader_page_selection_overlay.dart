@@ -242,10 +242,8 @@ extension _ReaderPageSelectionOverlay on _ReaderPageState {
   }
 
   /// The final chapter keeps a stable completion page. Other chapters go
-  /// directly to the next text page; their comments are in the reader toolbar.
+  /// directly to the next text page.
   Widget _buildChapterEndPage(ReaderThemePreset preset) {
-    final endBucket = _chapterEndParagraph();
-    final commentCount = _ideas.total;
     return ColoredBox(
       color: _effectiveBackgroundColor,
       child: Center(
@@ -256,24 +254,11 @@ extension _ReaderPageSelectionOverlay on _ReaderPageState {
               '本章完',
               style: TextStyle(color: preset.mutedTextColor, fontSize: 13),
             ),
-            const SizedBox(height: 20),
-            if (commentCount > 0 && endBucket != null)
-              FilledButton.tonal(
-                key: const ValueKey('reader-chapter-comments'),
-                onPressed: () =>
-                    unawaited(_showIdeas(focusParaIndex: endBucket)),
-                child: Text('查看本章评论 · $commentCount'),
-              ),
           ],
         ),
       ),
     );
   }
-
-  /// The chapter-end aggregate bucket: the ideas response's greatest paragraph
-  /// key (e.g. para 10000), which the official client opens for 章末章评.
-  int? _chapterEndParagraph() =>
-      _ideas.paragraphs.isEmpty ? null : _ideas.paragraphs.last.paraIndex;
 
   void _hideControlsOnDrag() {
     _pauseAutoReadForGesture();

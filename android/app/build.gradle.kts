@@ -79,12 +79,9 @@ android {
         // ("abiFilters cannot be present when splits abi filters are set").
         // The split APKs therefore contain exactly the ABIs Flutter was
         // asked to build (--target-platform android-arm,android-arm64).
-        // The guards against a backend-less slice are the packaging check
-        // below (both libfqapi_core.so files must exist and match their
-        // ABI) and scripts/verify_android_apk.py --abi, which rejects any
-        // unexpected ABI in the APK. Always build with the documented
-        // split command; a plain fat `flutter build apk` would include an
-        // x86_64 slice with no Rust backend.
+        // scripts/verify_android_apk.py --abi rejects any unexpected ABI in
+        // the APK. Always build with the documented split command; a plain fat
+        // `flutter build apk` would include an unnecessary x86_64 slice.
         //
         // NOTE: do not re-add abiFilters to "restrict" the build. It breaks
         // every split build at configuration time.
@@ -105,8 +102,6 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            // Keep the pinned core byte-for-byte identical to prebuilt/core.
-            keepDebugSymbols += "**/libfqapi_core.so"
         }
     }
 
@@ -197,111 +192,3 @@ dependencies {
 flutter {
     source = "../.."
 }
-
-// Core binaries are pinned to the App version and copied byte-for-byte from
-// prebuilt/core. C crypto/tempo libraries are still built from native/.
-val coreDirectory = rootProject.file("../prebuilt/core")
-val coreVersion = rootProject.file("../pubspec.yaml").readLines()
-    .single { it.startsWith("version:") }.substringAfter(':').trim()
-val coreArtifacts = listOf(
-    "arm64-v8a" to "fqapi_core-$coreVersion-android-arm64.so",
-    "armeabi-v7a" to "fqapi_core-$coreVersion-android-armv7.so",
-)
-val preparePrecompiledCore = tasks.register("preparePrecompiledCore") {
-    group = "build setup"
-    description = "Stages the checked-in Android core binaries."
-    inputs.files(coreArtifacts.map { (_, artifact) -> coreDirectory.resolve(artifact) })
-    outputs.files(coreArtifacts.map { (abi, _) ->
-        layout.projectDirectory.file("src/main/jniLibs/$abi/libfqapi_core.so")
-    })
-    doLast {
-        for ((abi, artifact) in coreArtifacts) {
-            val source = coreDirectory.resolve(artifact)
-            val destination = layout.projectDirectory.file(
-                "src/main/jniLibs/$abi/libfqapi_core.so"
-            ).asFile
-            destination.parentFile.mkdirs()
-            source.copyTo(destination, overwrite = true)
-        }
-    }
-}
-val verifyRequiredNativeLibraries = tasks.register("verifyRequiredNativeLibraries") {
-    group = "verification"
-    description = "Checks the pinned Android core libraries (ARM64 + ARMv7) before packaging."
-    dependsOn(preparePrecompiledCore)
-    // ABI directory -> (ELF class byte, e_machine). arm64-v8a is ELF64/AArch64
-    // (class 2, machine 183); armeabi-v7a is ELF32/ARM (class 1, machine 40).
-    val nativeLibraries = listOf(
-        Triple("arm64-v8a", 2, 183),
-        Triple("armeabi-v7a", 1, 40),
-    )
-    val nativeFiles = nativeLibraries.map { (abi, _, _) ->
-        layout.projectDirectory.file("src/main/jniLibs/$abi/libfqapi_core.so").asFile
-    }
-    // Optional inputs let the task report missing files with setup guidance,
-    // instead of Gradle failing input validation before our check can run.
-    inputs.files(nativeFiles).withPropertyName("requiredNativeLibraries").optional()
-    doLast {
-        // The legacy prebuilt crypto library must not come back in either ABI
-        // directory: native/ now builds it automatically for every ABI.
-        for ((abi, _, _) in nativeLibraries) {
-            val legacyCrypto = layout.projectDirectory.file(
-                "src/main/jniLibs/$abi/libshortplay_crypto.so"
-            ).asFile
-            if (legacyCrypto.exists()) {
-                throw GradleException(
-                    "Remove the legacy prebuilt crypto library from jniLibs before packaging: " +
-                        legacyCrypto.path +
-                        ". Keep a backup outside jniLibs; native/ now builds this library automatically."
-                )
-            }
-        }
-        val failures = nativeLibraries.mapIndexedNotNull { index, (abi, elfClass, machine) ->
-            val library = nativeFiles[index]
-            when {
-                !library.isFile -> "${library.name} ($abi): missing (${library.path})"
-                library.length() == 0L -> "${library.name} ($abi): empty file"
-                library.length() < 64L -> "${library.name} ($abi): truncated ELF header"
-                else -> {
-                    try {
-                        val header = ByteArray(64)
-                        DataInputStream(library.inputStream()).use { it.readFully(header) }
-                        fun byteAt(index: Int) = header[index].toInt() and 0xff
-                        fun shortAt(index: Int) = byteAt(index) or (byteAt(index + 1) shl 8)
-                        val compatible = byteAt(0) == 0x7f &&
-                            byteAt(1) == 'E'.code && byteAt(2) == 'L'.code && byteAt(3) == 'F'.code &&
-                            byteAt(4) == elfClass && byteAt(5) == 1 && byteAt(6) == 1 &&
-                            shortAt(16) == 3 && shortAt(18) == machine
-                        if (compatible) null else
-                            "${library.name} ($abi): expected an " +
-                                (if (elfClass == 2) "ELF64 little-endian AArch64" else "ELF32 little-endian ARM") +
-                                " shared object"
-                    } catch (error: IOException) {
-                        "${library.name} ($abi): cannot read ELF header (${error.message})"
-                    }
-                }
-            }
-        }
-        if (failures.isNotEmpty()) {
-            throw GradleException(
-                "Required Android native libraries are missing or incompatible:\n" +
-                    failures.joinToString("\n") +
-                    "\nSee the native library setup in the repository README.md. " +
-                    "Restore the matching binaries in prebuilt/core. " +
-                    "The crypto library is built automatically from native/."
-            )
-        }
-    }
-}
-
-tasks.configureEach {
-    if (name.startsWith("merge") &&
-        (name.endsWith("JniLibFolders") || name.endsWith("NativeLibs"))) {
-        dependsOn(verifyRequiredNativeLibraries)
-    }
-}
-
-// NOTE: the Rust core runs in-process over flutter_rust_bridge, so there is no
-// standalone backend executable to strip from the Flutter asset bundle anymore.
-// The Android packaging path only needs jniLibs (libfqapi_core.so) plus the
-// crypto library built from native/.

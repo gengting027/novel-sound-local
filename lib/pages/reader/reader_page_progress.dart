@@ -22,28 +22,16 @@ extension _ReaderPageProgress on _ReaderPageState {
     );
     if (_chapterLayout?.spec == spec &&
         _layoutMode == _effectivePageMode &&
-        _layoutIdeasRevision == _ideasRevision &&
-        _layoutUnderlineRevision == _underlineRevision &&
-        _layoutBubblesVisible == _preferences.showParagraphBubbles &&
-        _layoutBubblesVisible == _preferences.showParagraphBubbles) {
+        _layoutUnderlineRevision == _underlineRevision) {
       return _chapterLayout!;
     }
     _resetAutoRead();
     // Reuse the measured text layout only when nothing that feeds it changed.
     // Switching page mode keeps the same spec and page-insensitive measurements,
-    // so it must not re-measure — but bubbles or 划线 must.
-    // The bubble switch gates the data itself (not just the builder):
-    // the layout reserves placeholder space from bubbleCount, so a null
-    // builder alone would leave an empty gap at the paragraph end.
-    final bubblesVisible = _preferences.showParagraphBubbles;
+    // so it must not re-measure — but 划线 must.
     final reusable =
         _chapterLayout?.spec == spec &&
-        _layoutIdeasRevision == _ideasRevision &&
-        _layoutUnderlineRevision == _underlineRevision &&
-        _layoutBubblesVisible == bubblesVisible &&
-        _layoutBubblesVisible == bubblesVisible;
-    final layoutChapter = _chapter;
-    final layoutIdeas = _ideas;
+        _layoutUnderlineRevision == _underlineRevision;
     var layout = reusable
         ? _chapterLayout!
         : ReaderChapterLayout(
@@ -51,25 +39,10 @@ extension _ReaderPageProgress on _ReaderPageState {
             content: _chapterContent,
             replacement: _replacement,
             spec: spec,
-            illustrationScope: _illustrationScopeFor(layoutChapter),
-            paragraphBubbles: bubblesVisible ? _ideas.bubbleCounts : const {},
-            paragraphBubbleVariants: bubblesVisible
-                ? _ideas.bubbleVariants
-                : const {},
+            illustrationScope: _illustrationScopeFor(_chapter),
             underlinedParagraphs: _underlines,
-            bubbleBuilder: bubblesVisible
-                ? (paraIndex, count, variant) => _buildParagraphBubble(
-                    paraIndex,
-                    count,
-                    variant,
-                    sourceChapter: layoutChapter,
-                    sourceIdeas: layoutIdeas,
-                  )
-                : null,
           );
-    _layoutIdeasRevision = _ideasRevision;
     _layoutUnderlineRevision = _underlineRevision;
-    _layoutBubblesVisible = bubblesVisible;
     final initialRestore = _needsRestore;
     // Joined content preserves its visible anchor during layout. Restoring a
     // second time after paint would cancel the user's ongoing drag or fling.
@@ -100,7 +73,7 @@ extension _ReaderPageProgress on _ReaderPageState {
                 _joinedScrollRemainder(spec),
           );
     _layoutMode = _effectivePageMode;
-    // Late paragraph bubbles can add pages. Keep a backward chapter entry
+    // Late 划线 data can add pages. Keep a backward chapter entry
     // anchored to the text end, not the first layout's last-page start.
     _textOffset =
         (initialRestore && _requestedStartAtEnd && _paged) ||

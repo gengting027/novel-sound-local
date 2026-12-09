@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fqapp/models/chapter_ideas.dart';
 import 'package:fqapp/models/media_item.dart';
 import 'package:fqapp/pages/reader_page.dart';
 import 'package:fqapp/services/app_theme_style.dart';
@@ -51,7 +50,6 @@ void main() {
           chapterCache: MemoryChapterCache(),
           readerStore: MemoryReaderStore(),
           readerDevice: _Device(),
-          ideasLoader: (_) async => ChapterIdeas.empty,
         ),
       ),
     );
@@ -139,7 +137,6 @@ void main() {
           chapterCache: cache,
           readerStore: MemoryReaderStore(),
           readerDevice: _Device(),
-          ideasLoader: (_) async => ChapterIdeas.empty,
         ),
       ),
     );

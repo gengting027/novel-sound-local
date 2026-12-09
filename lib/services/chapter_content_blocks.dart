@@ -39,11 +39,9 @@ class ChapterTableBlock extends ChapterBlock {
 class ChapterParagraph extends ChapterBlock {
   final String text;
 
-  /// Upstream paragraph id from the `<p idx="N">` attribute.
-  ///
-  /// Chapter ideas (段评) are keyed by this id, so it is the only way to line a
-  /// paragraph up with its comment count. Null for plain-text sources and for
-  /// markup that carries no attribute.
+  /// Upstream paragraph id from the `<p idx="N">` attribute. It gives the
+  /// paragraph a stable identity across cache rewrites. Null for plain-text
+  /// sources and for markup that carries no attribute.
   final int? paraIndex;
 
   /// Start of this paragraph's audio, in milliseconds from the beginning of the

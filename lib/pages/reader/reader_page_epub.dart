@@ -121,7 +121,6 @@ extension _ReaderPageEpub on _ReaderPageState {
       _chapterContent,
       _replacement,
       layout,
-      ideas: _ideas,
       underlines: _underlines,
       rangeUnderlines: _rangeUnderlines,
     );
@@ -198,45 +197,7 @@ extension _ReaderPageEpub on _ReaderPageState {
   Map<String, dynamic> _epubProjectionData(
     _ReaderEpubPreparedChapter prepared,
   ) {
-    final layout = prepared.chapter.layout;
-    return {
-      ...prepared.projection.toJson(),
-      'bubbles': [
-        for (final block in layout.blocks)
-          if (block.hasBubble && block.paraIndex != null)
-            () {
-              final count = block.bubbleCount!;
-              final metrics = ReaderBubbleMetrics.forFontSize(
-                layout.spec.textScaler.scale(layout.spec.bodyStyle.fontSize!),
-                variant: block.bubbleVariant ?? ParagraphBubbleVariant.plain,
-              ).forCount(count).configured();
-              return {
-                'start': layout.sourceOffsetForDisplay(block.start),
-                'end': layout.sourceOffsetForDisplay(
-                  block.end,
-                  bias: TextBoundaryBias.end,
-                ),
-                'paraIndex': block.paraIndex,
-                'count': count,
-                'label': count > ReaderBubbleMetrics.overflowThreshold
-                    ? '${ReaderBubbleMetrics.overflowThreshold}+'
-                    : '$count',
-                'asset':
-                    'https://reader.fqapp.invalid/__reader_flutter_asset/${metrics.asset}',
-                'width': metrics.width,
-                'height': metrics.height,
-                'textSize': metrics.textSize,
-                'gap': ReaderBubbleMetrics.gap,
-                'color': _epubColor(
-                  readerParagraphBubbleColor(
-                    _effectivePreset,
-                    textColor: layout.spec.bodyStyle.color,
-                  ),
-                ),
-              };
-            }(),
-      ],
-    };
+    return {...prepared.projection.toJson()};
   }
 
   List<Map<String, dynamic>> _epubDecorations(
@@ -653,8 +614,6 @@ extension _ReaderPageEpub on _ReaderPageState {
         } else if (event['unsupportedClick'] == true) {
           _showMessage('此图片的书内脚本操作暂不支持，可查看图片');
         }
-      case 'paragraphComment':
-        unawaited(_showIdeas(focusParaIndex: number('paraIndex')));
       case 'selection':
         final start = layout.displayOffsetForSource(number('start'));
         final end = layout.displayOffsetForSource(

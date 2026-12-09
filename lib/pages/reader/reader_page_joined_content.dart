@@ -43,7 +43,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
     ReaderLayoutSpec spec,
   ) async {
     final chapter = _chapters[index];
-    final ideasFuture = _joinedIdeas(chapter);
     final marksFuture = _joinedMarks(chapter);
     final loaded = await _chapterText(chapter);
     final content = ChapterContent.fromCacheText(loaded.text);
@@ -51,7 +50,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
       throw const ReaderLoadException('正文为空');
     }
     final replacement = await _joinedReplacement(content, chapter.title);
-    final ideas = await ideasFuture;
     final marks = await marksFuture;
     if (!mounted) throw StateError('Reader disposed');
     final layout = ReaderChapterLayout(
@@ -60,36 +58,13 @@ extension _ReaderJoinedContent on _ReaderPageState {
       replacement: replacement,
       spec: spec,
       illustrationScope: _illustrationScopeFor(chapter),
-      paragraphBubbles: _preferences.showParagraphBubbles
-          ? ideas.bubbleCounts
-          : const {},
-      paragraphBubbleVariants: _preferences.showParagraphBubbles
-          ? ideas.bubbleVariants
-          : const {},
       underlinedParagraphs: marks.ids,
-      bubbleBuilder: (paraIndex, count, variant) => ReaderParagraphBubble(
-        count: count,
-        metrics: ReaderBubbleMetrics.forFontSize(
-          spec.textScaler.scale(spec.bodyStyle.fontSize!),
-          variant: variant,
-        ),
-        preset: _effectivePreset,
-        textColor: spec.bodyStyle.color,
-        onTap: () => unawaited(
-          _showIdeas(
-            focusParaIndex: paraIndex,
-            sourceChapter: chapter,
-            sourceIdeas: ideas,
-          ),
-        ),
-      ),
     );
     return JoinedReaderChapter(
       loaded.text,
       content,
       replacement,
       layout,
-      ideas: ideas,
       underlines: marks.ids,
       rangeUnderlines: marks.ranges,
     );
@@ -121,18 +96,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
       result,
       ReaderStyleStore.instance.book(widget.bookId),
     );
-  }
-
-  Future<ChapterIdeas> _joinedIdeas(Chapter chapter) async {
-    if (widget.localOnly ||
-        widget.ideasLoader == null && widget.chapterCache != null) {
-      return ChapterIdeas.empty;
-    }
-    try {
-      return await (widget.ideasLoader ?? _defaultIdeas)(chapter.itemId);
-    } catch (_) {
-      return ChapterIdeas.empty;
-    }
   }
 
   Future<({Set<int> ids, List<ReaderRangeUnderline> ranges})> _joinedMarks(
@@ -169,10 +132,8 @@ extension _ReaderJoinedContent on _ReaderPageState {
         _replacement = chapter.replacement;
         _keepChapterEndAnchor = false;
         _chapterLayout = chapter.layout;
-        _ideas = chapter.ideas;
         _underlines = chapter.underlines;
         _rangeUnderlines = chapter.rangeUnderlines;
-        _layoutIdeasRevision = ++_ideasRevision;
         _layoutUnderlineRevision = ++_underlineRevision;
       });
       _saveTimer?.cancel();
@@ -201,20 +162,11 @@ extension _ReaderJoinedContent on _ReaderPageState {
         _chapterContent,
         _replacement,
         layout,
-        ideas: _ideas,
         underlines: _underlines,
         rangeUnderlines: _rangeUnderlines,
       ),
       chapterCount: _chapters.length,
-      showParagraphBubbles: _preferences.showParagraphBubbles,
       loader: _loadJoinedChapter,
-      onChapterComments: (index, chapter) => unawaited(
-        _showIdeas(
-          focusParaIndex: chapter.ideas.paragraphs.last.paraIndex,
-          sourceChapter: _chapters[index],
-          sourceIdeas: chapter.ideas,
-        ),
-      ),
       onPosition: _onJoinedPosition,
       onDragStart: () {
         _closeSelectionBar(clearSelection: true);

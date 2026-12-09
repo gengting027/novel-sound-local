@@ -15,16 +15,12 @@ on:
       - 'android/**'
       - 'native/**'
       - 'third_party/bytevc2/**'
-      - 'prebuilt/core/**'
       - 'assets/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - 'analysis_options.yaml'
       - 'test/**'
-      - 'scripts/run_rust_host_tests.sh'
-      - 'scripts/run_rust_host_tests.ps1'
       - 'scripts/check_native_alignment.cjs'
-      - 'scripts/prepare_core.cjs'
       - 'scripts/check_line_budget.sh'
       - 'scripts/format_all.cjs'
       - 'scripts/format_all.sh'
@@ -50,8 +46,6 @@ concurrency:
 env:
   # pubspec.lock 与所有构建平台使用同一 Flutter 工具链，避免解析结果漂移。
   FLUTTER_VERSION: '3.50.0'
-  # Checked-in core release and generated Dart bindings use this FRB version.
-  FRB_VERSION: '2.13.0'
   NDK_VERSION: '28.2.13676358'
   CMAKE_VERSION: '3.22.1'
   BUILD_TOOLS_VERSION: '36.0.0'
@@ -225,47 +219,11 @@ jobs:
         run: >-
           node --test test/web_assets_test.cjs
           test/verify_audio_cenc_test.cjs
-          test/build_rust_backend_scripts_test.cjs
           test/check_native_alignment_test.cjs
-          test/check_so_freshness_test.cjs
           test/make_test_media_test.cjs
 
       - name: Resolve Dart package dependencies
         run: flutter pub get --enforce-lockfile
-
-      - name: Stage checked-in Android core binaries
-        run: node scripts/prepare_core.cjs --stage-android
-
-
-      - name: Check the Android Rust core libraries
-        run: |
-          mkdir -p build/ci-artifacts
-          # Both ABIs are staged from the checked-in binaries; each library gets the
-          # same gates (bridge symbols exported, 16 KiB ELF layout).
-          for abi in arm64-v8a armeabi-v7a; do
-            so=android/app/src/main/jniLibs/$abi/libfqapi_core.so
-            test -s "$so"
-            nm_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
-            "$nm_bin" --dynamic --defined-only "$so" > "build/ci-artifacts/rust-core-symbols-$abi.txt"
-            # flutter_rust_bridge entry points must be exported for dart:ffi.
-            for symbol in frb_get_rust_content_hash store_dart_post_cobject; do
-              if ! grep -Eq "[[:space:]]${symbol}$" "build/ci-artifacts/rust-core-symbols-$abi.txt"; then
-                echo "Missing Rust bridge symbol in $abi: $symbol" >&2
-                exit 1
-              fi
-            done
-            # 16 KiB page alignment is required by Android 15+. The check runs
-            # through scripts/check_native_alignment.cjs -- the same script the
-            # APK verifier uses on the packaged libraries -- so there is one
-            # definition of "aligned": every LOAD segment p_align >= 16 KiB,
-            # power-of-two, with offset/address congruent mod 16 KiB. The old
-            # inline `readelf | grep LOAD.*0x4000$` only eyeballed one field
-            # and could pass a library misaligned in the other dimensions.
-            # The readelf dump stays as a diagnostics artifact.
-            readelf_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-            "$readelf_bin" -l "$so" > "build/ci-artifacts/rust-core-program-headers-$abi.txt"
-            node scripts/check_native_alignment.cjs "$so"
-          done
 
       # 只缓存两个最终产物 libbvc2transcode.so（约 13.9 MiB），不再缓存百兆级
       # 中间编译树 app/build/bytevc2。key 绑定 NDK 版本、构建脚本与补丁，命中时
@@ -424,6 +382,7 @@ jobs:
           # (16 KiB alignment, packaged native libraries) still runs.
           # Each split APK is verified with its own ABI, into its own report
           # directory, so the two reports never overwrite each other.
+          mkdir -p build/ci-artifacts/verification
           for abi in arm64-v8a armeabi-v7a; do
             python3 scripts/verify_android_apk.py \
               --apk "build/app/outputs/flutter-apk/app-$abi-release.apk" \
@@ -436,11 +395,6 @@ jobs:
           done
           {
             printf 'App commit: %s\n' "$GITHUB_SHA"
-            printf 'Rust core: fqapi_core (flutter_rust_bridge %s)\n' "$FRB_VERSION"
-            for abi in arm64-v8a armeabi-v7a; do
-              printf 'Rust core library SHA-256 (%s): ' "$abi"
-              sha256sum "android/app/src/main/jniLibs/$abi/libfqapi_core.so"
-            done
             if [ "$HAS_RELEASE_SIGNING" = "true" ]; then
               printf 'Release signer SHA-256: %s\n' "$RELEASE_SIGNER_SHA256"
             else
@@ -485,8 +439,6 @@ jobs:
             app/build/ci-artifacts/app-arm64-v8a-release.apk
             app/build/ci-artifacts/android-media-boundary.json
             app/build/ci-artifacts/build-info.txt
-            app/build/ci-artifacts/rust-core-symbols-arm64-v8a.txt
-            app/build/ci-artifacts/rust-core-program-headers-arm64-v8a.txt
             app/build/ci-artifacts/verification/arm64-v8a/*.json
             app/build/ci-artifacts/verification/arm64-v8a/*.sha256
             app/build/ci-artifacts/verification/arm64-v8a/*.log
@@ -506,8 +458,6 @@ jobs:
             app/build/ci-artifacts/app-armeabi-v7a-release.apk
             app/build/ci-artifacts/android-media-boundary.json
             app/build/ci-artifacts/build-info.txt
-            app/build/ci-artifacts/rust-core-symbols-armeabi-v7a.txt
-            app/build/ci-artifacts/rust-core-program-headers-armeabi-v7a.txt
             app/build/ci-artifacts/verification/armeabi-v7a/*.json
             app/build/ci-artifacts/verification/armeabi-v7a/*.sha256
             app/build/ci-artifacts/verification/armeabi-v7a/*.log
@@ -522,8 +472,6 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
           path: |
-            app/build/ci-artifacts/rust-core-symbols-*.txt
-            app/build/ci-artifacts/rust-core-program-headers-*.txt
             app/build/ci-artifacts/verification/*/*.json
             app/build/ci-artifacts/verification/*/*.log
 
@@ -537,11 +485,6 @@ jobs:
             printf '[下载 ARM64 APK 和校验报告](%s)\n\n' "$ARTIFACT_URL_ARM64"
             printf '[下载 ARMv7（32 位）APK 和校验报告](%s)\n\n' "$ARTIFACT_URL_ARMV7"
             printf 'App commit: `%s`  \n' "$GITHUB_SHA"
-            printf 'Rust core: `fqapi_core` (flutter_rust_bridge `%s`)\n\n' "$FRB_VERSION"
-            printf 'Rust core library SHA-256 (arm64-v8a): `%s`\n\n' \
-              "$(sha256sum android/app/src/main/jniLibs/arm64-v8a/libfqapi_core.so | cut -d ' ' -f 1)"
-            printf 'Rust core library SHA-256 (armeabi-v7a): `%s`\n\n' \
-              "$(sha256sum android/app/src/main/jniLibs/armeabi-v7a/libfqapi_core.so | cut -d ' ' -f 1)"
             # Only a build that actually restored the release signing identity
             # may claim the formal release signature. Anything else (missing
             # secrets, fork PR) is unsigned: say so plainly, print no
@@ -669,9 +612,6 @@ jobs:
           ffi_in_shard = [
               f for f in mine
               if any(tok in f for tok in (
-                  'rust_host_integration_test.dart',
-                  'backend_service_test.dart',
-                  'backend_session_capability_test.dart',
                   'linux_key_store_layout_test.dart',
               ))
           ]

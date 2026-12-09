@@ -35,15 +35,9 @@ extension _ReaderPageSelection on _ReaderPageState {
     if (block.isTitle || block.isImage || block.textId == null) return;
     _clearLocationHighlight();
     _longPressDragging = false;
-    // Suppress only text selection for the whole session, including pauses.
-    // Keep the paragraph's existing ideas route available without a selection.
-    if (_autoRead.isActive) {
-      final paraIndex = block.paraIndex;
-      if (paraIndex == null || !_paragraphHasIdeas(paraIndex)) return;
-      _pauseAutoTurn();
-      await _showIdeas(focusParaIndex: paraIndex, anchor: position);
-      return;
-    }
+    // Suppress text selection while auto-reading: a long press must not start a
+    // selection mid-turn.
+    if (_autoRead.isActive) return;
     // 选中文字,暂停自动翻页 — the official selection helper does the same
     // (selection/h.java#a).
     _pauseAutoTurn();
@@ -194,13 +188,6 @@ extension _ReaderPageSelection on _ReaderPageState {
       style: _preferences.style,
       preset: preset,
     );
-    // 段评 entry: whole-paragraph long presses only, and only when the pressed
-    // paragraph actually carries comments. Naming the block from the selection
-    // start is what the other whole-paragraph actions already do.
-    final pressedPara = selection.isWholeParagraph
-        ? _chapterLayout?.blockAtOffset(selection.start)?.paraIndex
-        : null;
-    final showIdeas = pressedPara != null && _paragraphHasIdeas(pressedPara);
     var anchor = _selectionBarAnchor;
     Offset? topAnchor;
     var avoidBottom = _controlsVisible
@@ -261,7 +248,6 @@ extension _ReaderPageSelection on _ReaderPageState {
       underlined: underlined,
       showListening: false,
       showBookmark: true,
-      showIdeas: showIdeas,
       avoidBottom: avoidBottom,
       classic: AppUiScope.isClassic(context),
       menuSettings: _menuSettings,
@@ -277,7 +263,6 @@ extension _ReaderPageSelection on _ReaderPageState {
         showListening: false,
         showBookmark: true,
         maxWidth: (view.width - 20).clamp(0.0, double.infinity),
-        showIdeas: showIdeas,
         menuSettings: _menuSettings,
         availableActions: availableActions,
         floatingBackground: floatingColors.background,
@@ -393,16 +378,6 @@ extension _ReaderPageSelection on _ReaderPageState {
         if (mounted) _showMessage('已复制');
       case ReaderParagraphAction.listen:
         return;
-      case ReaderParagraphAction.ideas:
-        final paraIndex = layout.blockAtOffset(selection.start)?.paraIndex;
-        if (paraIndex == null) return;
-        // Hand over the finger position: the panel uses it to keep the pressed
-        // paragraph visible above the list, which is what the official
-        // `ParaCommentDialogConfig.above_comment_px` buys.
-        await _showIdeas(
-          focusParaIndex: paraIndex,
-          anchor: _selectionBarAnchor,
-        );
       case ReaderParagraphAction.bookmark:
         try {
           final bookmark = await _addBookmark(selection: selection);

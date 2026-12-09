@@ -54,7 +54,7 @@ final _titleSpaces = RegExp(r'\s+');
 /// Inline content markers that are data for other pages, never 正文. The
 /// audiobook header is the loudest one: `{!-- PGC_VOICE:{...} --}` carries the
 /// player's duration and upload id, and the reader used to render that raw JSON
-/// as the chapter's first paragraph. The 段评 previews already drop them.
+/// as the chapter's first paragraph.
 ///
 /// Removal is strictly line-bounded. Both the block stream (stripped one
 /// paragraph at a time) and the legacy stream (stripped as one whole chapter)
@@ -73,8 +73,8 @@ final _contentMarkers = <RegExp>[
 /// `{!-- PGC_VOICE:{"duration":"696.` with no `--}`. Upstream emits these
 /// behind `<p>`, so dropping this line's tail removes the fragment.
 ///
-/// The `PGC_` signature is required — the same one the 段评 previews match on —
-/// so a stray `{!--` inside a novel's prose is left alone rather than eating the
+/// The `PGC_` signature is required so a stray `{!--` inside a novel's prose
+/// is left alone rather than eating the
 /// rest of its line.
 final _truncatedMarker = RegExp(
   r'\{!--\s*PGC_[A-Z_]+:[^\n]*$',
@@ -424,7 +424,7 @@ class ChapterContent {
       legacyText: data['legacyText'] as String,
       illustrationsChecked: data['illustrationsChecked'] as bool,
       // Older parsers could lose ids after an empty break/image. Keep their
-      // content usable offline; the reader refreshes ids only if ideas need it.
+      // content usable offline; only a markup revision invalidates the ids.
       paragraphIdsChecked:
           data['paragraphParserRevision'] == _paragraphParserRevision &&
           data['paragraphIdsChecked'] == true,

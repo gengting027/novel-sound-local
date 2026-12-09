@@ -1,16 +1,12 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 
-import 'package:fqapp/services/api_client.dart';
 import 'package:fqapp/services/app_log.dart';
 
-/// 应用内日志核心的服务用例：环形缓冲、级别过滤、三路捕获、落盘轮换与
-/// 导出，以及 API 插桩的隐私纪律（只记路由模板，不记 query/参数/主机）。
+/// 应用内日志核心的服务用例：环形缓冲、级别过滤、三路捕获、落盘轮换、
+/// 导出与捕获层脱敏。
 void main() {
   setUp(() => AppLog.instance.resetForTest());
   tearDown(() => AppLog.instance.resetForTest());
@@ -174,35 +170,6 @@ void main() {
     final current = File('${dir.path}/app.log');
     expect(await current.length(), lessThanOrEqualTo(60));
     expect(File('${dir.path}/app.log.1').existsSync(), isTrue);
-  });
-
-  test('api 日志只含路由模板：不含主机、query 与数值 id', () async {
-    AppLog.instance.install();
-    final client = ApiClient(
-      baseUrl: 'http://backend.invalid',
-      client: MockClient(
-        (request) async => http.Response.bytes(
-          utf8.encode(jsonEncode({'code': 0, 'data': <String, Object>{}})),
-          200,
-        ),
-      ),
-    );
-
-    await client.homepagePage(tabType: 8, offset: 0);
-    // 成功回调挂在 future.then 上，让微任务先跑完再断言。
-    await Future<void>.delayed(Duration.zero);
-
-    final lines = AppLog.instance.entries
-        .where((e) => e.tag == 'api')
-        .map((e) => e.message)
-        .toList();
-    expect(lines, isNotEmpty);
-    final joined = lines.join('\n');
-    expect(joined, contains('/api/v1/recommend/homepage'));
-    expect(joined, isNot(contains('backend.invalid')));
-    expect(joined, isNot(contains('?')));
-    expect(joined, isNot(contains('tab_type')));
-    expect(joined, isNot(contains('session_id')));
   });
 
   test('捕获层脱敏：capability 路径、Bearer、敏感 query 与键值被替换', () {

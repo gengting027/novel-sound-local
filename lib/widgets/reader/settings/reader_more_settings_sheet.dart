@@ -215,12 +215,6 @@ class _ReaderMoreSettingsSheetState
               _apply((p) => p.copyWith(showSystemNavigationBar: on)),
         ),
         ReaderSettingsSwitchRow(
-          label: '段评气泡',
-          value: value.showParagraphBubbles,
-          onChanged: (on) =>
-              _apply((p) => p.copyWith(showParagraphBubbles: on)),
-        ),
-        ReaderSettingsSwitchRow(
           key: const ValueKey('reader-dialogue-highlight'),
           label: '正文对话高亮',
           value: value.dialogueHighlight,

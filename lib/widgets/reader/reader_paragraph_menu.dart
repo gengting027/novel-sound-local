@@ -28,13 +28,6 @@ enum ReaderParagraphAction {
   dictionary,
   browser,
   edit,
-
-  /// 段评 — shown only for a whole paragraph that actually carries ideas. The
-  /// official reader reaches the same panel from the in-text bubble, from a long
-  /// press (`长按任意段落即可添加`) and from a swipe; the bubble is the primary
-  /// entry here, this one covers paragraphs whose bubble the reader is not
-  /// drawing.
-  ideas,
 }
 
 /// Floating action bar for a long-pressed paragraph or a dragged selection.
@@ -85,10 +78,6 @@ class ReaderParagraphMenu extends StatelessWidget {
   final bool paragraphScoped;
   final bool showListening;
   final bool showBookmark;
-
-  /// Whole-paragraph 段评 entry; the page sets it only when the pressed
-  /// paragraph has ideas to show.
-  final bool showIdeas;
   final double? maxWidth;
   final ReaderMenuSettings? menuSettings;
   final Set<ReaderParagraphAction> availableActions;
@@ -113,7 +102,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     this.paragraphScoped = true,
     this.showListening = true,
     this.showBookmark = false,
-    this.showIdeas = false,
     this.maxWidth,
     this.belowAnchor = true,
     this.menuSettings,
@@ -128,7 +116,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     required bool paragraphScoped,
     bool showListening = true,
     bool showBookmark = false,
-    bool showIdeas = false,
     ReaderMenuSettings? menuSettings,
     Set<ReaderParagraphAction> availableActions = const {},
   }) {
@@ -137,7 +124,6 @@ class ReaderParagraphMenu extends StatelessWidget {
       paragraphScoped: paragraphScoped,
       showListening: showListening,
       showBookmark: showBookmark,
-      showIdeas: showIdeas,
       settings: menuSettings,
       availableActions: availableActions,
     ).length;
@@ -148,13 +134,11 @@ class ReaderParagraphMenu extends StatelessWidget {
     required bool paragraphScoped,
     required bool showListening,
     required bool showBookmark,
-    required bool showIdeas,
     required ReaderMenuSettings? settings,
     required Set<ReaderParagraphAction> availableActions,
   }) {
     final actions = <ReaderParagraphAction>{
       if (paragraphScoped && showListening) ReaderParagraphAction.listen,
-      if (showIdeas) ReaderParagraphAction.ideas,
       ReaderParagraphAction.copy,
       underlined
           ? ReaderParagraphAction.removeUnderline
@@ -181,7 +165,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     ReaderParagraphAction.underline ||
     ReaderParagraphAction.removeUnderline => 'highlight',
     ReaderParagraphAction.bookmark => 'bookmark',
-    ReaderParagraphAction.ideas => 'ideas',
     ReaderParagraphAction.replace => 'replace',
     ReaderParagraphAction.search => 'search',
     ReaderParagraphAction.dictionary => 'dictionary',
@@ -209,7 +192,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     required bool underlined,
     bool showListening = true,
     bool showBookmark = false,
-    bool showIdeas = false,
     double avoidBottom = 0,
     bool classic = false,
     ReaderMenuSettings? menuSettings,
@@ -221,7 +203,6 @@ class ReaderParagraphMenu extends StatelessWidget {
       paragraphScoped: paragraphScoped,
       showListening: showListening,
       showBookmark: showBookmark,
-      showIdeas: showIdeas,
       menuSettings: menuSettings,
       availableActions: availableActions,
     );
@@ -267,7 +248,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     paragraphScoped: paragraphScoped,
     showListening: showListening,
     showBookmark: showBookmark,
-    showIdeas: showIdeas,
     settings: menuSettings,
     availableActions: availableActions,
   );
@@ -292,7 +272,6 @@ class ReaderParagraphMenu extends StatelessWidget {
       LucideIcons.bookmark_plus,
       'bookmark',
     ),
-    ReaderParagraphAction.ideas => ('段评', LucideIcons.message_square, 'ideas'),
     ReaderParagraphAction.replace => ('替换', LucideIcons.replace, 'replace'),
     ReaderParagraphAction.search => ('搜索', LucideIcons.search, 'search'),
     ReaderParagraphAction.dictionary => (

@@ -14,7 +14,7 @@ extension _ReaderPagePreferences on _ReaderPageState {
       isWindowsDesktop &&
       mounted &&
       _chapters.isNotEmpty &&
-      (_routeCurrent || _ideasSheetOpen || _readerPanelOpen);
+      (_routeCurrent || _readerPanelOpen);
 
   void _setDesktopSidebarOpen(bool open) {
     if (_preferences.desktopSidebarOpen == open) return;
@@ -141,7 +141,7 @@ extension _ReaderPagePreferences on _ReaderPageState {
     unawaited(
       _device.setImmersive(
         _appActive &&
-            (_routeCurrent || _ideasSheetOpen || _readerPanelOpen) &&
+            (_routeCurrent || _readerPanelOpen) &&
             _chapters.isNotEmpty,
         showStatusBar:
             _preferences.showSystemStatusBar &&

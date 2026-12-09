@@ -30,8 +30,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   TextReplacementCancellation? _replacementCancellation;
   int _replacementGeneration = 0;
 
-  ChapterIdeas _ideas = ChapterIdeas.empty;
-  final _ideasCache = <String, ({String version, ChapterIdeas ideas})>{};
   final _underlineCache =
       <
         String,
@@ -175,17 +173,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   ReaderPageMode? _layoutMode;
   int _layoutRevision = 0;
 
-  /// Bumped whenever [_ideas] changes. Cached layouts remember the revision they
-  /// were measured with, so a chapter is re-measured once its paragraph bubbles
-  /// arrive even though the text, font and viewport are unchanged.
-  int _ideasRevision = 0;
-  int _layoutIdeasRevision = -1;
-
-  /// Whether the cached layout was measured with bubbles visible. Toggling
-  /// the 段评气泡 switch must re-measure: the bubble placeholders change
-  /// the text layout, so the cached layout is not reusable across a toggle.
-  bool _layoutBubblesVisible = true;
-
   /// Paragraph ids of this chapter carrying a locally saved 划线.
   Set<int> _underlines = const {};
 
@@ -236,11 +223,5 @@ mixin _ReaderPageFields on State<ReaderPage> {
 
   // Note: Route/lifecycle ownership and SDK 36 compatibility; see
   // .agents/notes/implemented/bug-fix/2026-10-12-reader-system-bars.md.
-  // The paragraph-ideas sheet is the reader's own modal (#57): opening it
-  // pushes a route, which would otherwise flip [_routeCurrent] off and
-  // bring the status bar back. While the sheet is open the viewer is still
-  // reading, so immersive stays on; other routes still release it.
-  bool _ideasSheetOpen = false;
-
   DateTime _desktopWheelAt = DateTime.fromMillisecondsSinceEpoch(0);
 }

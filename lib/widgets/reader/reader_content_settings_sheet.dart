@@ -62,41 +62,6 @@ class _ReaderContentEditorState extends State<_ReaderContentEditor> {
     }
   }
 
-  Future<void> color(String key) async {
-    final controller = TextEditingController(
-      text: ReaderContentConfig.global
-          .integer(key, 0xff888888)
-          .toRadixString(16),
-    );
-    final result = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('ARGB颜色'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(hintText: 'ff888888'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(
-              context,
-              int.tryParse(controller.text.replaceFirst('#', ''), radix: 16),
-            ),
-            child: const Text('确定'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (result != null) {
-      await change(() => ReaderContentConfig.saveGlobal({key: result}));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final book = store.book(widget.bookId);
@@ -139,42 +104,6 @@ class _ReaderContentEditorState extends State<_ReaderContentEditor> {
             onChanged: (v) =>
                 change(() => store.updateBook(widget.bookId, {entry.key: v})),
           ),
-        const ListTile(title: Text('段评图标')),
-        ListTile(
-          title: const Text('图标大小'),
-          subtitle: Slider(
-            value: global.number('paragraphCommentIcon.size', 16).clamp(8, 48),
-            min: 8,
-            max: 48,
-            divisions: 40,
-            label: global
-                .number('paragraphCommentIcon.size', 16)
-                .round()
-                .toString(),
-            onChanged: (v) => change(
-              () => ReaderContentConfig.saveGlobal({
-                'paragraphCommentIcon.size': v,
-              }),
-            ),
-          ),
-        ),
-        SwitchListTile(
-          title: const Text('图标跟随正文颜色'),
-          value: global.flag('paragraphCommentIcon.followTextColor', true),
-          onChanged: (v) => change(
-            () => ReaderContentConfig.saveGlobal({
-              'paragraphCommentIcon.followTextColor': v,
-            }),
-          ),
-        ),
-        ListTile(
-          title: const Text('日间图标颜色'),
-          onTap: () => color('paragraphCommentIcon.dayColor'),
-        ),
-        ListTile(
-          title: const Text('夜间图标颜色'),
-          onTap: () => color('paragraphCommentIcon.nightColor'),
-        ),
         if (widget.epub) ...[
           const ListTile(title: Text('EPUB 原书排版')),
           for (final entry in {

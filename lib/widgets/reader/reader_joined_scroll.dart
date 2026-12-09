@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/chapter_ideas.dart';
 import '../../services/chapter_text_formatter.dart';
 import '../../services/reader_underline_store.dart';
 import '../../services/text_replacement_engine.dart';
@@ -17,7 +16,6 @@ class JoinedReaderChapter {
     this.content,
     this.replacement,
     this.layout, {
-    this.ideas = ChapterIdeas.empty,
     this.underlines = const {},
     this.rangeUnderlines = const [],
   });
@@ -25,7 +23,6 @@ class JoinedReaderChapter {
   final ChapterContent content;
   final TextReplacementResult? replacement;
   final ReaderChapterLayout layout;
-  final ChapterIdeas ideas;
   final Set<int> underlines;
   final List<ReaderRangeUnderline> rangeUnderlines;
 
@@ -35,7 +32,6 @@ class JoinedReaderChapter {
         content,
         replacement,
         value,
-        ideas: ideas,
         underlines: underlines,
         rangeUnderlines: rangeUnderlines,
       );
@@ -62,8 +58,6 @@ class ReaderJoinedScroll extends StatefulWidget {
     required this.onPosition,
     required this.onDragStart,
     required this.blockBuilder,
-    this.showParagraphBubbles = true,
-    this.onChapterComments,
   });
 
   final ScrollController controller;
@@ -73,8 +67,6 @@ class ReaderJoinedScroll extends StatefulWidget {
   final Future<JoinedReaderChapter> Function(int, ReaderLayoutSpec) loader;
   final ValueChanged<JoinedReaderPosition> onPosition;
   final VoidCallback onDragStart;
-  final bool showParagraphBubbles;
-  final void Function(int, JoinedReaderChapter)? onChapterComments;
   final Widget Function(int, ReaderChapterLayout, ReaderContentBlock)
   blockBuilder;
 
@@ -122,7 +114,7 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
       (
         index: index,
         block: null,
-        height: spec.verticalPadding + _endHeight(chapter),
+        height: spec.verticalPadding + ReaderJoinedChapterEnd.height,
       ),
     ];
   }
@@ -131,12 +123,6 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
     0,
     chapter,
   ).fold<double>(0, (sum, row) => sum + row.height);
-
-  double _endHeight(JoinedReaderChapter chapter) =>
-      ReaderJoinedChapterEnd.height(
-        chapter.layout.spec.textScaler,
-        chapter.ideas.isNotEmpty,
-      );
 
   double chapterStart(int index) {
     var start = 0.0;
@@ -191,9 +177,7 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
     final textChanged =
         oldWidget.index == widget.index &&
         oldWidget.chapter.text != widget.chapter.text;
-    if (oldWidget.chapter.layout.spec != spec ||
-        oldWidget.showParagraphBubbles != widget.showParagraphBubbles ||
-        textChanged) {
+    if (oldWidget.chapter.layout.spec != spec || textChanged) {
       // A font/width/text change invalidates adjacent measurements. An AI
       // replacement on the current chapter does NOT: keep the measured
       // neighbors and only swap the current chapter's layout.
@@ -221,9 +205,9 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
         );
       }
     } else {
-      // Keep outgoing bubbles and measurements: changing the active chapter
-      // or applying an AI result to only that chapter must not change the
-      // geometry of neighbors already on screen.
+      // Keep measurements: changing the active chapter, or applying an AI
+      // result to only that chapter, must not change the geometry of neighbors
+      // already on screen.
       final oldCurrent = _chapters[widget.index];
       _chapters[widget.index] = widget.chapter;
       if (before != null && _chapters.containsKey(before.index)) {
@@ -501,10 +485,6 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
       padding: EdgeInsets.only(top: spec.verticalPadding),
       child: ReaderJoinedChapterEnd(
         key: ValueKey('reader-chapter-divider-${row.index}'),
-        index: row.index,
-        ideas: _chapters[row.index]!.ideas,
-        onComments: () =>
-            widget.onChapterComments?.call(row.index, _chapters[row.index]!),
       ),
     );
   }

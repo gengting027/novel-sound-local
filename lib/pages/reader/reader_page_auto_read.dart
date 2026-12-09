@@ -100,7 +100,6 @@ extension _ReaderPageAutoRead on _ReaderPageState {
         _appActive &&
         !_controlsVisible &&
         !_readerPanelOpen &&
-        !_ideasSheetOpen &&
         !_settingsPreviewActive) {
       _autoRead.resume();
     }
@@ -119,7 +118,6 @@ extension _ReaderPageAutoRead on _ReaderPageState {
     if (!_autoRead.isActive ||
         _autoReadSheetRoute != null ||
         _readerPanelOpen ||
-        _ideasSheetOpen ||
         !_routeCurrent ||
         _autoReadPanelRoutes.isNotEmpty) {
       return;
