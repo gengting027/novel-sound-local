@@ -29,8 +29,6 @@ import 'src/rust/frb_generated.dart';
 import 'services/linux_platform.dart';
 import 'services/ios_platform.dart';
 
-import 'pages/api_service_page.dart';
-import 'pages/cached_books_page.dart';
 import 'pages/library_page.dart';
 import 'pages/mine_page.dart';
 import 'pages/reading_statistics_page.dart';
@@ -45,7 +43,6 @@ import 'services/app_style_tokens.dart';
 import 'services/ai_reading/ai_controller.dart';
 import 'services/sync/multi_device_sync_service.dart';
 import 'services/audio_download_store.dart';
-import 'services/audio_floating_routes.dart';
 import 'services/drama_cache_preferences.dart';
 import 'services/audio_preferences.dart';
 import 'services/drama_feature_preferences.dart';
@@ -57,7 +54,6 @@ import 'services/backend_service.dart';
 import 'services/boss_key_preferences.dart';
 import 'services/boss_key_service.dart';
 import 'services/playback_hotkey_service.dart';
-import 'services/network_proxy_preferences.dart';
 import 'services/digg_store.dart';
 import 'services/legacy_encrypted_hive_migration.dart';
 import 'services/drama_channel_preferences.dart';
@@ -395,16 +391,7 @@ class FqApp extends StatefulWidget {
 class _FqAppState extends State<FqApp> {
   AppThemeStyleStore get _styleStore =>
       widget.styleStore ?? AppThemeStyleStore.instance;
-  // Official tabbar + 18dp applies on every page. Our bottom chrome is a
-  // floating dock: 56 high with an 8dp gap in the classic style, 54 high with
-  // a 12dp gap in the archive style (issue #478). 72 keeps the floating audio
-  // pill clear of both; the desktop shell has no bottom bar.
-  final _audioRoutes = AudioFloatingRoutes(
-    defaultBottomInset: isWindowsDesktop ? 0 : 72,
-  );
   final _desktopRoutes = DesktopRouteObserver();
-  // Desktop fullscreen reparents the content; keep the playback owner alive.
-  final _audioScopeKey = GlobalKey();
   final _navigatorKey = isMediaDesktop
       ? DesktopPlatform.navigatorKey
       : GlobalKey<NavigatorState>();
@@ -416,19 +403,10 @@ class _FqAppState extends State<FqApp> {
     if (!_localDataReady.isCompleted) _localDataReady.complete();
   }
 
-  Future<RecentListen?> _loadRecentListenWhenReady() async {
-    // Keep the Navigator and playback owner mounted during startup/retries,
-    // but read history only after the local stores have opened successfully.
-    await _localDataReady.future;
-    if (!mounted) return null;
-    return loadRecentListen();
-  }
-
   @override
   void dispose() {
     if (!_localDataReady.isCompleted) _localDataReady.complete();
     BackendService.instance.cancelStartupTimeout();
-    _audioRoutes.dispose();
     super.dispose();
   }
 
@@ -460,19 +438,13 @@ class _FqAppState extends State<FqApp> {
                     return MaterialApp(
                       navigatorKey: _navigatorKey,
                       navigatorObservers: [
-                        _audioRoutes,
                         if (isWindowsDesktop) _desktopRoutes,
                       ],
                       builder: (context, child) {
                         final palette = HomePalette.of(context);
-                        final playback = AudioPlaybackScope(
-                          key: _audioScopeKey,
-                          navigatorKey: _navigatorKey,
-                          recentListen: _loadRecentListenWhenReady,
-                          child: TabletLayout(
-                            preference: TabletPreferences.instance.enabled,
-                            child: child ?? const SizedBox.shrink(),
-                          ),
+                        final content = TabletLayout(
+                          preference: TabletPreferences.instance.enabled,
+                          child: child ?? const SizedBox.shrink(),
                         );
                         // One live presentation scope above the root Navigator,
                         // so pushed routes, nested Navigators and every Overlay
@@ -505,12 +477,9 @@ class _FqAppState extends State<FqApp> {
                                             ? Brightness.light
                                             : Brightness.dark,
                                       ),
-                              child: AudioFloatingRouteScope(
-                                routes: _audioRoutes,
-                                child: isWindowsDesktop
-                                    ? DesktopAppFrame(child: playback)
-                                    : playback,
-                              ),
+                              child: isWindowsDesktop
+                                  ? DesktopAppFrame(child: content)
+                                  : content,
                             ),
                           ),
                         );
@@ -1040,16 +1009,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
     ).push(MaterialPageRoute<void>(builder: (_) => const ThemePage()));
   }
 
-  Future<void> _resetProxyAndRetry() async {
-    setState(() => _backendError = null);
-    try {
-      await NetworkProxyPreferences.instance.save(const NetworkProxyConfig());
-      if (mounted) await _startBackend();
-    } catch (_) {
-      if (mounted) setState(() => _backendError = '代理配置保存失败，请重试。');
-    }
-  }
-
   @override
   void dispose() {
     einkModeNotifier.removeListener(_onEinkModeChanged);
@@ -1072,7 +1031,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
       return ValueListenableBuilder<int>(
         valueListenable: desktopTab,
         builder: (context, index, _) {
-          AudioFloatingRouteScope.configure(context, hidden: false);
           return LazyIndexedStack(
             index: index.clamp(0, 2),
             children: const [
@@ -1085,25 +1043,17 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
       );
     }
     final tablet = TabletLayout.activeOf(context);
-    AudioFloatingRouteScope.configure(
-      context,
-      hidden: false,
-      bottomInset: tablet ? 0 : null,
-    );
     final palette = HomePalette.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const dramaOnVideo = false;
     // 系统导航栏（Android 底部系统自绘的那条）按当前画布取色。Flutter 的
     // light / dark 两套预设都把它写成纯黑底 + 白图标，浅色页面下会在最底部
-    // 留一条突兀的黑带；短剧只有视频流（推荐）背后是视频，仍用黑。
-    final lightSystemIcons = dramaOnVideo || isDark;
+    // 留一条突兀的黑带。
+    final lightSystemIcons = isDark;
     return Scaffold(
       extendBody: true,
-      // 状态栏图标亮度挂在壳层、按选中 tab 切换：短剧页是黑底视频流（官方
-      // SeriesMallFragment 的透明顶栏直接压在 feed 上），深色图标在黑底上
-      // 整条状态栏都看不见，必须浅色；其余三页浅色底用深色。样式放壳层而不是
-      // 各页内部，是因为 IndexedStack 里未选中的页不参与绘制，页内
-      // AnnotatedRegion 切走后会残留上一个页的样式。
+      // 状态栏图标亮度挂在壳层、按选中 tab 切换。样式放壳层而不是各页内部，
+      // 是因为 IndexedStack 里未选中的页不参与绘制，页内 AnnotatedRegion
+      // 切走后会残留上一个页的样式。
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value:
             (lightSystemIcons
@@ -1111,20 +1061,14 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
                     : SystemUiOverlayStyle.dark)
                 .copyWith(
                   // 状态栏显式铺成画布色：透明状态栏在 Android 10+ 会被系统
-                  // 叠一层对比度黑纱，奶白画布会被压成灰带。短剧视频流仍透明。
-                  statusBarColor: dramaOnVideo
-                      ? Colors.transparent
+                  // 叠一层对比度黑纱，奶白画布会被压成灰带。
+                  statusBarColor: palette.canvas,
+                  systemNavigationBarColor: !tablet && palette.isMinimal
+                      ? palette.surface
                       : palette.canvas,
-                  systemNavigationBarColor: dramaOnVideo
-                      ? Colors.black
-                      : (!tablet && palette.isMinimal
-                            ? palette.surface
-                            : palette.canvas),
-                  systemNavigationBarDividerColor: dramaOnVideo
-                      ? Colors.black
-                      : (!tablet && palette.isMinimal
-                            ? palette.surface
-                            : palette.canvas),
+                  systemNavigationBarDividerColor: !tablet && palette.isMinimal
+                      ? palette.surface
+                      : palette.canvas,
                   systemNavigationBarIconBrightness: lightSystemIcons
                       ? Brightness.light
                       : Brightness.dark,
@@ -1207,10 +1151,7 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
               child: ShellDock(
                 selectedIndex: _index,
                 onSelected: _selectTab,
-                overVideo: dramaOnVideo,
-                staticMaterial: shellDockStaticMaterial(
-                  overVideo: dramaOnVideo,
-                ),
+                staticMaterial: shellDockStaticMaterial(overVideo: false),
               ),
             ),
     );
@@ -1236,14 +1177,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
                 ),
                 const SizedBox(height: 16),
                 const Text('启动失败'),
-                TextButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CachedBooksPage()),
-                  ),
-                  icon: const Icon(LucideIcons.download),
-                  label: const Text('离线阅读'),
-                ),
                 const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -1258,19 +1191,6 @@ class _RootShellState extends State<RootShell> with TickerProviderStateMixin {
                   onPressed: _startBackend,
                   child: const Text('重试'),
                 ),
-                TextButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ApiServicePage()),
-                  ),
-                  icon: const Icon(LucideIcons.settings),
-                  label: const Text('服务面板'),
-                ),
-                if (isWindowsDesktop || isLinuxDesktop)
-                  TextButton(
-                    onPressed: _resetProxyAndRetry,
-                    child: Text(isLinuxDesktop ? '重置代理为默认连接并重试' : '重置代理为直连并重试'),
-                  ),
               ],
             ),
           ),
