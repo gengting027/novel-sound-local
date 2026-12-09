@@ -21,6 +21,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Resolve Dart language version
+        run: flutter pub get --enforce-lockfile
+
       - name: Format everything
         run: |
           dart format lib test 2>&1 | tail -40
