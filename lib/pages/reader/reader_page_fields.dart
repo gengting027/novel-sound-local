@@ -39,7 +39,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   Timer? _aiRefreshTimer;
   Timer? _aiDeferTimer;
   Timer? _joinedAiRefreshTimer;
-  bool _aiDeferredForListening = false;
   TextReplacementCancellation? _replacementCancellation;
   int _replacementGeneration = 0;
 
@@ -61,7 +60,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   String? _error;
   ReaderPreferences _preferences = const ReaderPreferences();
   ReaderMenuSettings _menuSettings = const ReaderMenuSettings();
-  bool _narrationParagraphJumping = false;
   bool _isEpub = false;
   ReaderEpubDocument? _epubDocument;
   ReaderConfigValues _epubFeatures = const ReaderConfigValues();
@@ -104,9 +102,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   double? _chapterPreviewFraction;
   ReaderTextSelection? _locationHighlight;
   Timer? _locationHighlightTimer;
-  AudioToneSet? _readerTones;
-  BackendRequest? _readerTonesRequest;
-  DateTime? _readerTonesAttempt;
 
   final _autoReadProgress = ValueNotifier<double>(0);
   final _autoReadPanelRoutes = <TransitionRoute<dynamic>>{};
@@ -120,50 +115,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   int? _autoReadNextIndex;
   ReaderChapterLayout? _autoReadNextLayout;
   Future<void>? _autoReadNextRequest;
-
-  /// 听书跟随翻页: the audio page is narrating this chapter, so land on the
-  /// page holding the estimated playback position. Instant jumps — the
-  /// narration keeps moving and an animated chase would always lag.
-  ///
-  /// 用户接管闩锁：手动翻页后短时间内不跟随。
-  ///
-  /// 官方对普通翻页的处理见 `AudioSyncReaderController.java:1242-1295`
-  /// （`handlePlayWhenPageChange`）：置 `C=true`、暂停播放并亮出「原进度 /
-  /// 从本页听」。跟随并不会自己恢复，直到用户点「原进度」（`K()`，:768）。
-  /// 这里同样在 [_pauseListenFollow] 里直接关掉跟随；闩锁只是兜住「又在
-  /// 15 秒内被重新打开」的路径，恢复播放时由 [_onListeningTick] 清掉。
-  DateTime _listenFollowPausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
-
-  /// 朗读句高亮：与跟随翻页独立同步，跟随关闭时高亮仍可显示；切章、关闭
-  /// 或未在读本章时清空。暂停保留（官方暂停时朗读标记仍在正文上）。
-  (int, int)? _narrationRange;
-
-  /// 双击跳读是否可用：正在听这本书就行，本章或别的章都可以（跨章跳）。
-  ///
-  /// 单独存一份是因为它得跟着会话变，而高亮没变化时不会触发重建。
-  bool _doubleTapArmed = false;
-
-  /// 上一拍这本书是否在播。用来识别「暂停后继续播放」：官方
-  /// `AudioSyncReaderController.java:381` `onPlayResume` 会立刻恢复跟随，
-  /// 不受手动翻页那 15 秒闩锁影响。
-  bool _listenWasPlaying = false;
-
-  /// 「正文字符位置 ↔ 音频时间」对照表，句高亮 / 跟随翻页 / 双击跳读共用。
-  ///
-  /// 排版（换字号、换分页方式）或字幕轨换了才重建；两者都用 identical 判断，
-  /// 日常 tick 不会重建。
-  CueIndex _cueIndex = CueIndex.empty;
-  Object? _cueIndexLayout;
-  SubtitleTrack? _cueIndexTrack;
-
-  /// 非当前播放章的字幕轨，键 = 章节 id。
-  ///
-  /// 会话里只存在正在播那一章的轨。停在别的章时双击跳读要先有本章字幕，
-  /// 所以按章补取一次留着，翻回来不用再请求。
-  final _cueTracks = <String, SubtitleTrack>{};
-
-  /// 正在补取的字幕请求，键 = 章节 id。双击连点时不重复发请求。
-  final _cueTrackRequests = <String, Future<SubtitleTrack>>{};
 
   int _loadGeneration = 0;
   // Legado-style reading time: deltas are settled at scroll stops, chapter
@@ -199,9 +150,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   // Note: .agents/notes/implemented/bug-fix/2026-10-15-reader-chapter-turn-animation.md
   ReaderChapterTurn? _chapterTurnRequest;
 
-  /// Set while 从本段听 is waiting on a timeline fetch, so a repeated long-press
-  /// cannot stack a second listening page (and a second player) on top.
-  bool _openingListening = false;
   final LinkedHashMap<String, String> _chapterCache = LinkedHashMap();
   final Map<String, Future<_LoadedChapter>> _chapterRequests = {};
   final Map<String, int> _chapterCacheRevisions = {};

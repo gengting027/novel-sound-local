@@ -294,7 +294,7 @@ extension _ReaderPageSelection on _ReaderPageState {
       view: view,
       safeArea: EdgeInsets.zero,
       underlined: underlined,
-      showListening: _supportsReaderListening,
+      showListening: false,
       showBookmark: true,
       showAi: _currentAiView?.aiEnabled == true,
       showIdeas: showIdeas,
@@ -310,7 +310,7 @@ extension _ReaderPageSelection on _ReaderPageState {
       child: ReaderParagraphMenu(
         underlined: underlined,
         paragraphScoped: selection.isWholeParagraph,
-        showListening: _supportsReaderListening,
+        showListening: false,
         showBookmark: true,
         maxWidth: (view.width - 20).clamp(0.0, double.infinity),
         showAi: _currentAiView?.aiEnabled == true,
@@ -437,11 +437,7 @@ extension _ReaderPageSelection on _ReaderPageState {
       case ReaderParagraphAction.copy:
         await Clipboard.setData(ClipboardData(text: selectedText));
         if (mounted) _showMessage('已复制');
-      case ReaderParagraphAction.listen:
-        final block = layout.blockAtOffset(selection.start);
-        final textId = block?.textId;
-        if (block == null || textId == null) return;
-        await _openListening(fromMs: block.startMs, textId: textId);
+      case ReaderParagraphAction.listen:/n        return;
       case ReaderParagraphAction.ideas:
         final paraIndex = layout.blockAtOffset(selection.start)?.paraIndex;
         if (paraIndex == null) return;

@@ -346,17 +346,6 @@ extension _ReaderPageEpub on _ReaderPageState {
         );
       }
     }
-    final narration = active ? _narrationRange : null;
-    if (narration != null) {
-      final scope = _marksScopeFor(_effectivePreset, layout);
-      add(
-        narration.$1,
-        narration.$2,
-        scope.narrationColor,
-        underline: scope.narrationUnderline,
-        type: 'narration',
-      );
-    }
     final location = active ? _locationHighlight : null;
     if (location != null) {
       add(
@@ -517,7 +506,7 @@ extension _ReaderPageEpub on _ReaderPageState {
                             ),
                         'paragraphSpacingPx':
                             surfaceLayout.spec.paragraphSpacing,
-                        'doubleTap': _doubleTapArmed,
+                        'doubleTap': false,
                         'pageTouchSlop': _menuSettings.integer('pageTouchSlop'),
                         'pageTouchClick': _menuSettings.integer(
                           'pageTouchClick',
@@ -753,21 +742,9 @@ extension _ReaderPageEpub on _ReaderPageState {
           return;
         }
         _handleTapZone(point, BoxConstraints.tight(_epubViewport));
-      case 'doubleTap':
-        if (_doubleTapArmed) {
-          unawaited(
-            _seekToTappedSentence(
-              Offset.zero,
-              displayOffset: layout.displayOffsetForSource(
-                number('sourceOffset'),
-              ),
-            ),
-          );
-        }
       case 'gesture':
         _epubGesture = event['active'] == true;
         if (_epubGesture) {
-          _takeOverListening();
           _pauseAutoReadForGesture();
           _hideControlsOnDrag();
           _closeSelectionBar(clearSelection: true);

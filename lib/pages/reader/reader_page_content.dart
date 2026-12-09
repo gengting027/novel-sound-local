@@ -90,16 +90,9 @@ extension _ReaderPageContent on _ReaderPageState {
           return _buildEpubContent(layout, preset, windowPadding);
         }
         final scope = _marksScopeFor(preset, layout);
-        // 桌面端用鼠标中键定位到点中的那一句。Listener 读原始指针事件，
-        // 不参与手势竞技场，所以和翻页、长按、选词都不冲突；移动端没有中键，
-        // 仍走下面的双击。
         return Listener(
           onPointerDown: (event) {
             _autoReadPointers.add(event.pointer);
-            if (event.buttons != kMiddleMouseButton) return;
-            if (_doubleTapArmed) {
-              _seekToTappedSentence(event.position);
-            }
           },
           onPointerUp: _onAutoReadPointerEnd,
           onPointerCancel: _onAutoReadPointerEnd,
@@ -145,11 +138,6 @@ extension _ReaderPageContent on _ReaderPageState {
                 _handleTapZone(details.localPosition, constraints);
               }
             },
-            // 听这本书时才挂双击（同章、跨章都行）：双击识别器会把普通单击推迟到
-            // 300ms 超时后才响应，没在听书时别拖累翻页点按。
-            onDoubleTapDown: _doubleTapArmed
-                ? (details) => _seekToTappedSentence(details.globalPosition)
-                : null,
             child: Stack(
               key: _selectionOverlayKey,
               children: [
@@ -224,7 +212,7 @@ extension _ReaderPageContent on _ReaderPageState {
                                 selectionScope: scope,
                                 selection: _paintedSelection,
                                 rangeUnderlines: _displayRangeUnderlines,
-                                narrationRange: _narrationRange,
+                                narrationRange: null,
                               )
                             : _joined
                             ? _buildJoinedContent(layout, scope)
@@ -327,7 +315,7 @@ extension _ReaderPageContent on _ReaderPageState {
                 selectionScope: scope,
                 selection: _paintedSelection,
                 rangeUnderlines: _displayRangeUnderlines,
-                narrationRange: _narrationRange,
+                narrationRange: null,
                 onParagraphLongPress: (block, position) =>
                     unawaited(_onParagraphLongPress(block, position)),
                 onParagraphLongPressMoveUpdate: _onParagraphLongPressMoveUpdate,

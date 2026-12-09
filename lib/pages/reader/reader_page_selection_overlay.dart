@@ -283,7 +283,6 @@ extension _ReaderPageSelectionOverlay on _ReaderPageState {
 
   void _hideControlsOnDrag() {
     _pauseAutoReadForGesture();
-    _takeOverListening();
     if (_controlsVisible) _setControlsVisible(false);
   }
 }

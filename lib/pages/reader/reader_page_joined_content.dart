@@ -146,7 +146,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
     if (position.index != _index) {
       _resetAutoRead();
       _settleReadTime();
-      _pauseListenFollow();
       _closeSelectionBar(clearSelection: true);
       _clearLocationHighlight();
       _replacementCancellation?.cancel();
@@ -184,7 +183,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
           _requestedStartAtEnd = false;
           _progressReady = false;
         }
-        _narrationRange = null;
       });
       _saveTimer?.cancel();
     }
@@ -256,7 +254,7 @@ extension _ReaderJoinedContent on _ReaderPageState {
               : null,
           selection: active ? _paintedSelection : null,
           rangeUnderlines: active ? _displayRangeUnderlines : const [],
-          narrationRange: active ? _narrationRange : null,
+          narrationRange: null,
           onParagraphLongPress: (block, global) {
             if (!active) {
               final state = _joinedKey.currentState;

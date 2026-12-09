@@ -105,7 +105,6 @@ extension _ReaderPagePreferences on _ReaderPageState {
         !_paged) {
       return;
     }
-    _takeOverListening();
     _pauseAutoTurn();
     unawaited(_turnPage(direction));
   }
@@ -193,7 +192,6 @@ extension _ReaderPagePreferences on _ReaderPageState {
       }
     });
     _syncDesktopShell();
-    if (_controlsVisible) _loadReaderMenuData();
     _syncVolumeKeyEnabled();
     await _loadFont(preferences.fontPath);
     await _loadTitleFont(preferences.style.text('titleFont'));
@@ -407,7 +405,6 @@ extension _ReaderPagePreferences on _ReaderPageState {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
     }
     _setControlsVisible(!_controlsVisible);
-    if (_controlsVisible) _loadReaderMenuData();
   }
 
   void _setControlsVisible(bool visible) {
@@ -441,10 +438,8 @@ extension _ReaderPagePreferences on _ReaderPageState {
       case ReaderTapZoneAction.menu:
         _toggleControls();
       case ReaderTapZoneAction.prevPage:
-        _takeOverListening();
         unawaited(_turnPage(-1));
       case ReaderTapZoneAction.nextPage:
-        _takeOverListening();
         unawaited(_turnPage(1));
       case ReaderTapZoneAction.prevChapter:
         unawaited(_prev());
@@ -475,13 +470,9 @@ extension _ReaderPagePreferences on _ReaderPageState {
           }),
         );
       case ReaderTapZoneAction.toggleNarration:
-        if (!AudioPlaybackScope.togglePlayback(context, widget.bookId)) {
-          unawaited(_openListening());
-        }
       case ReaderTapZoneAction.previousParagraph:
-        unawaited(_readerNarrationParagraph(-1));
       case ReaderTapZoneAction.nextParagraph:
-        unawaited(_readerNarrationParagraph(1));
+        break;
     }
   }
 
@@ -572,9 +563,6 @@ extension _ReaderPagePreferences on _ReaderPageState {
         einkOverride: einkModeNotifier.value,
         oledOverride: oledActive(),
         onTextReplacement: _showTextReplacement,
-        onListeningSource: _supportsReaderListening
-            ? () => unawaited(_openListening())
-            : null,
         initialSection: section,
         onPresets: () => unawaited(
           showReaderPresetsSheet(

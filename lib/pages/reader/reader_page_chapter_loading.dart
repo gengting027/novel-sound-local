@@ -268,7 +268,7 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
       return;
     }
     final previousRevision = _aiRevision;
-    if (_selection != null || _narrationRange != null) {
+    if (_selection != null) {
       _aiRefreshTimer?.cancel();
       _aiRefreshTimer = Timer(const Duration(milliseconds: 500), () {
         if (mounted) unawaited(_onAiChanged());
@@ -280,22 +280,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
     if (_paged && (_pagedKey.currentState?.isTurning ?? false)) {
       _scheduleAiRetry(const Duration(milliseconds: 260));
       return;
-    }
-    // System TTS keeps an audio queue built from the old display text. Applying
-    // a new layout mid-sentence would make the wash point at shifted text.
-    // Hold the visual update until playback stops or pauses.
-    final listening = ListeningSession.instance;
-    if (listening.matchesBook(widget.bookId) &&
-        listening.matchesChapter(_chapter.itemId)) {
-      if (listening.playing) {
-        _aiDeferredForListening = true;
-        _scheduleAiRetry(const Duration(milliseconds: 600));
-        return;
-      }
-      // Paused TTS still owns an audio queue built from the old text. Stop it
-      // before replacing the page; resuming would otherwise read stale text.
-      await AudioPlaybackScope.stopSystemTtsForBook(context, widget.bookId);
-      if (!mounted) return;
     }
     final beforeAnchor = _aiAnchorOffset();
     final result = await _replaceContent(_chapterContent, _chapter.title);
@@ -329,9 +313,6 @@ extension _ReaderPageChapterLoading on _ReaderPageState {
       _needsRestore = true;
       _textOffset = anchor;
       _progressReady = false;
-      // The old narration range points into the pre-AI text. Keep the wash
-      // off until the next listening tick remaps it.
-      _narrationRange = null;
     });
     if (result.error != null) {
       _showMessage('本章替换失败，已显示原文：${result.error}');

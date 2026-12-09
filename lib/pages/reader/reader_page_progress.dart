@@ -105,11 +105,6 @@ extension _ReaderPageProgress on _ReaderPageState {
                 layout.scrollForTextOffset(_textOffset) +
                 _joinedScrollRemainder(spec),
           );
-    // 阅读页可能在起播之后才打开：会话的结构性通知早于这份排版到达，若只等
-    // 下一次通知，高亮（以及「高亮在屏」这条判据）会晚一拍。排版一就位就
-    // 直接算一次，构建阶段不能 setState，所以只赋值。
-    final narration = _narrationLayoutRange(layout);
-    _narrationRange = _preferences.narrationHighlight ? narration : null;
     _layoutMode = _effectivePageMode;
     // Late paragraph bubbles can add pages. Keep a backward chapter entry
     // anchored to the text end, not the first layout's last-page start.
@@ -499,8 +494,6 @@ extension _ReaderPageProgress on _ReaderPageState {
     }
     final generation = ++_readerNavigationGeneration;
     if (_index <= 0 || _changingChapter) return;
-    // 用户主动换章 = 不想被朗读拽回去，否则轮询 100ms 后又跳回正在播的那章。
-    _pauseListenFollow();
     _finishChapterPreview();
     _changingChapter = true;
     final completion = _chapterNavigationCompletion = Completer<void>();
@@ -541,8 +534,6 @@ extension _ReaderPageProgress on _ReaderPageState {
       _showMessage('已是最后一章');
       return;
     }
-    // 同 [_prev]：主动翻到下一章也要退出跟随。
-    _pauseListenFollow();
     _finishChapterPreview();
     _changingChapter = true;
     final completion = _chapterNavigationCompletion = Completer<void>();
@@ -574,7 +565,6 @@ extension _ReaderPageProgress on _ReaderPageState {
   }) async {
     if (!followListening) {
       if (!_autoReadCommitting) _pauseAutoTurn();
-      _pauseListenFollow();
       if (navigationGeneration == null) ++_readerNavigationGeneration;
     }
     if (_changingChapter ||
@@ -586,21 +576,6 @@ extension _ReaderPageProgress on _ReaderPageState {
     _changingChapter = true;
     final completion = _chapterNavigationCompletion = Completer<void>();
     try {
-      // 闸门要排在结算/存盘**前面**：被闩锁挡住的这次跟随切章什么都没做，
-      // 而在后面的话轮询每 100ms 都会存一次进度。
-      if (followListening &&
-          (!_routeCurrent ||
-              !_appActive ||
-              _controlsVisible ||
-              !_preferences.listeningFollow ||
-              _autoRead.isActive ||
-              DateTime.now().isBefore(_listenFollowPausedUntil) ||
-              !ListeningSession.instance.matches(
-                widget.bookId,
-                _chapters[index].itemId,
-              ))) {
-        return;
-      }
       _settleReadTime();
       await _persistProgress();
       if (!mounted ||
@@ -627,7 +602,6 @@ extension _ReaderPageProgress on _ReaderPageState {
     try {
       if (_loading || !_progressReady || _changingChapter) return;
       if (_nativeEpub) {
-        if (!automatic) _takeOverListening();
         final position = _epubPosition;
         final atStart =
             position != null &&
@@ -702,7 +676,6 @@ extension _ReaderPageProgress on _ReaderPageState {
       final now = DateTime.now();
       if (now.difference(_desktopWheelAt).inMilliseconds < 180) return;
       _desktopWheelAt = now;
-      _takeOverListening();
       unawaited(_turnPage(signal.scrollDelta.dy > 0 ? 1 : -1));
     });
   }

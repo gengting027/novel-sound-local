@@ -36,7 +36,6 @@ extension _ReaderToc on _ReaderPageState {
     final completion = _chapterNavigationCompletion = Completer<void>();
     try {
       _stopAutoTurn();
-      _pauseListenFollow();
       _finishChapterPreview();
       _captureScrollProgress(updateTextOffset: true);
       final joined = _joined ? _joinedKey.currentState?.position : null;

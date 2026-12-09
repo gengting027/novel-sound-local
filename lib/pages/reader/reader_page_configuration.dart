@@ -79,7 +79,6 @@ extension _ReaderPageConfiguration on _ReaderPageState {
         _needsRestore = true;
         _progressReady = false;
       }
-      _narrationRange = null;
     });
     _scheduleJoinedAiRefresh();
   }
@@ -307,7 +306,7 @@ extension _ReaderPageConfiguration on _ReaderPageState {
       case ReaderBottomTool.catalog:
         await _showDirectory();
       case ReaderBottomTool.readAloud:
-        await _openListening();
+        break;
       case ReaderBottomTool.interfaceSettings:
         await _showAppearanceSettings();
       case ReaderBottomTool.more:
@@ -384,7 +383,7 @@ extension _ReaderPageConfiguration on _ReaderPageState {
       case 'replace':
         await _showTextReplacement();
       case 'read_aloud':
-        await _openListening();
+        break;
       case 'auto_scroll':
         _toggleAutoTurn();
       case 'ai_purify':
@@ -430,55 +429,6 @@ extension _ReaderPageConfiguration on _ReaderPageState {
             ),
     );
     unawaited(_savePreferences());
-  }
-
-  Future<void> _readerNarrationParagraph(int direction) async {
-    final layout = _chapterLayout;
-    if (layout == null || _loading || _narrationParagraphJumping) return;
-    final paragraphs = layout.blocks
-        .where(
-          (block) => block.isProse && !block.isTitle && block.textId != null,
-        )
-        .toList();
-    if (paragraphs.isEmpty) return;
-    final offset = _narrationLayoutRange(layout)?.$1 ?? _textOffset;
-    var current = paragraphs.lastIndexWhere((block) => block.start <= offset);
-    if (current < 0) current = 0;
-    final target = current + direction;
-    if (target < 0 || target >= paragraphs.length) {
-      _showMessage(direction < 0 ? '已到本章首段' : '已到本章末段');
-      return;
-    }
-    final block = paragraphs[target];
-    _narrationParagraphJumping = true;
-    try {
-      final handled = await AudioPlaybackScope.jumpActiveTtsToOffset(
-        context,
-        bookId: widget.bookId,
-        chapterId: _chapter.itemId,
-        offset: _ttsOffsetForParagraph(block.textId),
-      );
-      if (handled || !mounted) return;
-      final session = ListeningSession.instance;
-      if (!_defaultListenEngineIsSystem &&
-          session.matchesBook(widget.bookId) &&
-          session.matchesChapter(_chapter.itemId)) {
-        await _openUpstreamListening(
-          fromMs: block.startMs,
-          textId: block.textId,
-          openPage: false,
-          keepControls: true,
-        );
-      } else {
-        await _openListening(
-          fromMs: block.startMs,
-          textId: block.textId,
-          keepControls: true,
-        );
-      }
-    } finally {
-      _narrationParagraphJumping = false;
-    }
   }
 
   Future<void> _editReaderContent() async {
@@ -552,7 +502,6 @@ extension _ReaderPageConfiguration on _ReaderPageState {
       );
       _rememberChapter(chapterId, edited);
       if (!mounted || _chapter.itemId != chapterId) return;
-      await AudioPlaybackScope.stopSystemTtsForBook(context, widget.bookId);
       if (!mounted || _chapter.itemId != chapterId) return;
       await _load();
     } catch (e) {

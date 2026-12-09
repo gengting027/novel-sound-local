@@ -7,7 +7,6 @@ extension _ReaderPageFullSearch on _ReaderPageState {
     if (_chapters.isEmpty) return;
     final generation = ++_readerNavigationGeneration;
     _pauseAutoTurn();
-    _takeOverListening();
     _readerPanelOpen = true;
     _setControlsVisible(false);
     try {
@@ -122,7 +121,6 @@ extension _ReaderPageFullSearch on _ReaderPageState {
       if (!mounted || generation != _readerNavigationGeneration) return;
     }
     if (!mounted || generation != _readerNavigationGeneration) return;
-    _takeOverListening();
     if (target != _index) {
       await _jumpToChapter(target, navigationGeneration: generation);
     }

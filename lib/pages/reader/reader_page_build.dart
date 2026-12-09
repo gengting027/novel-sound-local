@@ -244,21 +244,18 @@ extension _ReaderPageBuild on _ReaderPageState {
         !keyboard.isMetaPressed) {
       if (_selection != null) _closeSelectionBar(clearSelection: true);
       if (_controlsVisible) _setControlsVisible(false);
-      _takeOverListening();
       unawaited(_turnPage(keyboard.isShiftPressed ? -1 : 1));
       return KeyEventResult.handled;
     }
     if ((key == LogicalKeyboardKey.arrowRight ||
             key == LogicalKeyboardKey.pageDown) &&
         noModifiers) {
-      _takeOverListening();
       unawaited(_turnPage(1));
       return KeyEventResult.handled;
     }
     if ((key == LogicalKeyboardKey.arrowLeft ||
             key == LogicalKeyboardKey.pageUp) &&
         noModifiers) {
-      _takeOverListening();
       unawaited(_turnPage(-1));
       return KeyEventResult.handled;
     }
@@ -670,66 +667,7 @@ extension _ReaderPageBuild on _ReaderPageState {
                               ),
                             ),
                           Expanded(
-                            child: ReaderPlayerPillHost(
-                              bookId: widget.bookId,
-                              preset: preset,
-                              animate: !einkModeNotifier.value,
-                              controlsVisible: _controlsVisible,
-                              highlightOnScreen: () => readerNarrationOnScreen(
-                                layout: _chapterLayout,
-                                range: _narrationRange,
-                                paged: _paged,
-                                pageIndex: _pageIndex,
-                                scrollController: _scrollController,
-                                scrollOffset: _joined
-                                    ? _joinedKey.currentState?.position?.scroll
-                                    : null,
-                              ),
-                              normalPage: () => readerSyncPillNormalPage(
-                                layout: _chapterLayout,
-                                paged: _paged,
-                                pageIndex: _pageIndex,
-                              ),
-                              onReturnOriginalProgress:
-                                  _returnToOriginalProgress,
-                              // 「从本页听」= 从当前页第一段重新起播，引擎跟圆钮
-                              // 听书同一个默认值（系统朗读时留在阅读页念，不再
-                              // 硬吃作品音频），由 `_openListening` 统一分派。
-                              onListenFromPage: () =>
-                                  unawaited(_openListening(fromPage: true)),
-                              viewportChanges: _scrollController,
-                              footerBuilder:
-                                  readerHasConfiguredTips(_preferences.style)
-                                  ? (player) => _configuredTips(
-                                      header: false,
-                                      player: player,
-                                    )
-                                  : _preferences.showReadingInfo
-                                  ? (player) => ListenableBuilder(
-                                      listenable: _scrollController,
-                                      builder: (context, _) => ReaderStatusBar(
-                                        playerControl: player,
-                                        key: const ValueKey(
-                                          'reader-status-bar',
-                                        ),
-                                        preset: preset,
-                                        compact:
-                                            _preferences.readingInfoMode ==
-                                            ReaderInfoMode.compact,
-                                        showProgress: !_controlsVisible,
-                                        status: _deviceStatus,
-                                        progress: _chapterProgress(),
-                                        chapterIndex: _index,
-                                        chapterCount: _chapters.length,
-                                        paged: _paged,
-                                        pageIndex: _chapterLayout == null
-                                            ? null
-                                            : _pageIndex,
-                                        pageCount: _readerPageCount,
-                                      ),
-                                    )
-                                  : null,
-                              child: SizedBox.expand(
+                            child: SizedBox.expand(
                                 key: _viewportKey,
                                 child: ColoredBox(
                                   color: _effectiveBackgroundColor,
@@ -899,22 +837,6 @@ extension _ReaderPageBuild on _ReaderPageState {
                   ),
                   SizedBox(
                     width: 44,
-                    child: GlassIconButton(
-                      key: const ValueKey('reader-header-listen'),
-                      icon: CupertinoIcons.headphones,
-                      label: _supportsReaderListening
-                          ? '听书'
-                          : windowsSystemTtsUnavailableMessage,
-                      onPressed:
-                          !_supportsReaderListening ||
-                              _loading ||
-                              _error != null
-                          ? null
-                          : () => unawaited(_openListening(fromPage: true)),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 44,
                     child: GlassMenuAnchor(
                       child: Builder(
                         builder: (anchor) => GlassIconButton(
@@ -1077,20 +999,6 @@ extension _ReaderPageBuild on _ReaderPageState {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Visibility(
-        visible: !_settingsPreviewActive && !_progressPreviewActive,
-        maintainSize: true,
-        maintainState: true,
-        maintainAnimation: true,
-        child: ReaderChromeLayer(
-          animation: _chrome,
-          interactionThreshold: 0,
-          maintainSize: true,
-          slide: const Offset(0, 1),
-          clip: false,
-          child: _buildReaderMenuPlayers(preset, classic: classic),
-        ),
-      ),
       ListenableBuilder(
         listenable: _scrollController,
         builder: (context, _) => classic
@@ -1106,13 +1014,7 @@ extension _ReaderPageBuild on _ReaderPageState {
                 maintainSize: true,
                 slide: const Offset(0, 1),
                 clip: false,
-                child: ReaderEngineSwitch(
-                  bookId: widget.bookId,
-                  onSwitch: () =>
-                      _openListening(fromPage: true, keepControls: true),
-                  child: ReaderClassicPlaybackHost(
-                    bookId: widget.bookId,
-                    builder: (context, playback) => ReaderClassicControls(
+                child: ReaderClassicControls(
                       key: const ValueKey('reader-classic-controls'),
                       menuSettings: _menuSettings,
                       onToolSelected: (tool) =>
@@ -1142,32 +1044,13 @@ extension _ReaderPageBuild on _ReaderPageState {
                       onAutoTurn: _toggleAutoTurn,
                       autoTurnActive: _autoRead.isActive,
                       onReplace: _showTextReplacement,
-                      playback: playback,
-                      onListen:
-                          !_supportsReaderListening ||
-                              _loading ||
-                              _error != null ||
-                              _openingListening
-                          ? null
-                          : () {
-                              if (playback == null) {
-                                unawaited(
-                                  _openListening(
-                                    fromPage: true,
-                                    keepControls: true,
-                                  ),
-                                );
-                              } else if (!playback.playing) {
-                                playback.onToggle?.call();
-                              }
-                            },
+                      playback: null,
+                      onListen: null,
                       onAi: _showAiPanel,
                       aiLabel: _currentAiView?.hasCache == true
                           ? 'AI 已校对'
                           : 'AI 校对',
                     ),
-                  ),
-                ),
               )
             : ReaderControls(
                 key: const ValueKey('reader-controls'),
