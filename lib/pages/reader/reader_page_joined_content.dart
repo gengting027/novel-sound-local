@@ -13,15 +13,15 @@ extension _ReaderJoinedContent on _ReaderPageState {
     return position!.scroll - previous!.scrollForTextOffset(_textOffset);
   }
 
-  void _scheduleJoinedAiRefresh() {
+  void _scheduleJoinedRefresh() {
     if (!_joined) return;
     if (_nativeEpub) {
       _epubPreparedChapters.clear();
       _epubProjectionLayout = null;
       return;
     }
-    _joinedAiRefreshTimer?.cancel();
-    _joinedAiRefreshTimer = Timer(const Duration(milliseconds: 250), () {
+    _joinedRefreshTimer?.cancel();
+    _joinedRefreshTimer = Timer(const Duration(milliseconds: 250), () {
       if (!mounted) return;
       final state = _joinedKey.currentState;
       if (state != null) unawaited(state.refreshChapters());
@@ -50,19 +50,7 @@ extension _ReaderJoinedContent on _ReaderPageState {
     if (!_nativeEpub && content.withoutLeadingTitle(chapter.title).isEmpty) {
       throw const ReaderLoadException('正文为空');
     }
-    await _replacementStore.load();
-    final view = await AiReadingController.instance.viewFor(
-      bookId: widget.bookId,
-      chapterId: chapter.itemId,
-      chapterTitle: chapter.title,
-      content: content,
-      customSnapshot: _replacementStore.snapshot,
-      temporaryOriginal: _aiTemporaryOriginal,
-      previewSourceStart: index == _index ? _aiPreviewSourceStart : null,
-      previewSourceEnd: index == _index ? _aiPreviewSourceEnd : null,
-      replacementEngine: widget.replacementEngine,
-    );
-    final replacement = view.composition.replacement;
+    final replacement = await _joinedReplacement(content, chapter.title);
     final ideas = await ideasFuture;
     final marks = await marksFuture;
     if (!mounted) throw StateError('Reader disposed');
@@ -71,8 +59,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
       content: content,
       replacement: replacement,
       spec: spec,
-      inlineImages: _readerSceneImages(chapter.itemId),
-      inlineImageHeight: _readerSceneHeight,
       illustrationScope: _illustrationScopeFor(chapter),
       paragraphBubbles: _preferences.showParagraphBubbles
           ? ideas.bubbleCounts
@@ -106,9 +92,34 @@ extension _ReaderJoinedContent on _ReaderPageState {
       ideas: ideas,
       underlines: marks.ids,
       rangeUnderlines: marks.ranges,
-      displayRevision: view.composition.displayRevision,
-      sceneRevision: _readerSceneRevision,
-      aiView: view,
+    );
+  }
+
+  /// 合页窗口会同时装载相邻章节，所以不能复用 [_replaceContent]：那个入口会
+  /// 取消当前章节正在跑的替换任务。这里只跑一次纯粹的规则替换。
+  Future<TextReplacementResult> _joinedReplacement(
+    ChapterContent content,
+    String title,
+  ) async {
+    await _replacementStore.load();
+    final storedSnapshot = _replacementStore.snapshot;
+    final bookConfig = ReaderStyleStore.instance.book(widget.bookId);
+    final snapshot = bookConfig.flag('useReplaceRule', true)
+        ? storedSnapshot
+        : TextReplacementSnapshot(
+            enabled: false,
+            rules: storedSnapshot.rules,
+            revision: storedSnapshot.revision,
+          );
+    final engine = widget.replacementEngine ?? TextReplacementEngine.instance;
+    final result = await engine.transform(
+      source: content,
+      chapterTitle: title,
+      snapshot: snapshot,
+    );
+    return ReaderContentConfig.transformReplacement(
+      result,
+      ReaderStyleStore.instance.book(widget.bookId),
     );
   }
 
@@ -149,7 +160,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
       _closeSelectionBar(clearSelection: true);
       _clearLocationHighlight();
       _replacementCancellation?.cancel();
-      AiReadingController.instance.cancelPrefetch();
       final chapter = position.chapter;
       _setState(() {
         _index = position.index;
@@ -157,11 +167,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
         _content = chapter.text;
         _chapterContent = chapter.content;
         _replacement = chapter.replacement;
-        _aiView = chapter.aiView;
-        _aiRevision = chapter.displayRevision;
-        _layoutDisplayRevision = chapter.displayRevision;
-        _aiPreviewSourceStart = null;
-        _aiPreviewSourceEnd = null;
         _keepChapterEndAnchor = false;
         _chapterLayout = chapter.layout;
         _ideas = chapter.ideas;
@@ -169,20 +174,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
         _rangeUnderlines = chapter.rangeUnderlines;
         _layoutIdeasRevision = ++_ideasRevision;
         _layoutUnderlineRevision = ++_underlineRevision;
-        _layoutSceneRevision = chapter.sceneRevision;
-        if (chapter.sceneRevision != _readerSceneRevision) {
-          final oldOffset = sourceOffset == null
-              ? chapter.layout.textOffsetAtScroll(position.scroll)
-              : chapter.layout.displayOffsetForSource(sourceOffset);
-          _savedPosition = {
-            'chapterId': _chapter.itemId,
-            'positionVersion': 2,
-            'textOffset': chapter.layout.sourceOffsetForDisplay(oldOffset),
-          };
-          _needsRestore = true;
-          _requestedStartAtEnd = false;
-          _progressReady = false;
-        }
       });
       _saveTimer?.cancel();
     }
@@ -213,9 +204,6 @@ extension _ReaderJoinedContent on _ReaderPageState {
         ideas: _ideas,
         underlines: _underlines,
         rangeUnderlines: _rangeUnderlines,
-        displayRevision: _aiRevision,
-        sceneRevision: _layoutSceneRevision,
-        aiView: _currentAiView,
       ),
       chapterCount: _chapters.length,
       showParagraphBubbles: _preferences.showParagraphBubbles,

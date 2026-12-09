@@ -8,121 +8,6 @@ extension _ReaderPageConfiguration on _ReaderPageState {
     bookUrl: widget.bookId,
     onPickImage: _pickBackgroundImage,
   );
-  Future<void> _showReaderAiFeatures({
-    String? selectedText,
-    int? paragraphIndex,
-    ReaderAiFeature? initialFeature,
-  }) => showReaderAiFeaturesSheet(
-    context,
-    bookId: widget.bookId,
-    bookName: widget.title,
-    bookAuthor: _bookAuthor,
-    chapterId: _chapter.itemId,
-    chapterTitle: _chapter.title,
-    chapterText: selectedText ?? _chapterContent.legacyText,
-    paragraphIndex: paragraphIndex ?? _readerAiParagraphIndex(),
-    initialFeature: initialFeature,
-    onSceneSelected: (scene) => unawaited(_openReaderScene(scene)),
-    onPurify: _showAiPanel,
-    onChanged: _onReaderAiFeaturesChanged,
-  );
-
-  int _readerAiParagraphIndex() {
-    final layout = _chapterLayout;
-    if (layout == null) return 0;
-    final offset = _selection?.start ?? _textOffset;
-    final paragraphs = layout.blocks
-        .where((block) => !block.isTitle && !block.isImage)
-        .toList();
-    final index = paragraphs.lastIndexWhere((block) => block.start <= offset);
-    return math.max(0, index);
-  }
-
-  Map<int, List<ChapterImage>> _readerSceneImages(String chapterId) {
-    final store = ReaderAiFeaturesStore.instance;
-    if (store.scenePreferences(widget.bookId).hideSavedInText) return const {};
-    final images = <int, List<ChapterImage>>{};
-    for (final scene
-        in store.scenesFor(widget.bookId, chapterId: chapterId).reversed) {
-      images
-          .putIfAbsent(scene.paragraphIndex, () => [])
-          .add(
-            ChapterImage(url: Uri.file(scene.path).toString(), alt: 'AI 场景插图'),
-          );
-    }
-    return images;
-  }
-
-  double get _readerSceneHeight =>
-      ReaderAiFeaturesStore.instance
-          .scenePreferences(widget.bookId)
-          .heightLimitPercent /
-      100;
-
-  void _onReaderAiFeaturesChanged() {
-    if (!mounted) return;
-    ++_readerSceneRevision;
-    if (!_preferencesReady || _loading) return;
-    _captureScrollProgress(updateTextOffset: true);
-    final anchor = _chapterLayout?.sourceOffsetForDisplay(_textOffset);
-    _setState(() {
-      if (!_needsRestore && anchor != null) {
-        _savedPosition = {
-          'chapterId': _chapter.itemId,
-          'positionVersion': 2,
-          'textOffset': anchor,
-        };
-        _requestedStartAtEnd = false;
-      }
-      _chapterLayout = null;
-      if (anchor != null) {
-        _needsRestore = true;
-        _progressReady = false;
-      }
-    });
-    _scheduleJoinedAiRefresh();
-  }
-
-  Future<void> _openReaderScene(ReaderAiSceneImage scene) async {
-    final target = _chapters.indexWhere(
-      (chapter) => chapter.itemId == scene.chapterId,
-    );
-    if (target < 0) {
-      _showMessage('目录中已找不到插图所在章节');
-      return;
-    }
-    final generation = ++_readerNavigationGeneration;
-    while (_chapterNavigationCompletion != null) {
-      await _chapterNavigationCompletion!.future;
-      if (!mounted || generation != _readerNavigationGeneration) return;
-    }
-    if (target != _index) {
-      await _jumpToChapter(target, navigationGeneration: generation);
-    }
-    await WidgetsBinding.instance.endOfFrame;
-    if (_nativeEpub && !await _awaitEpubReady(scene.chapterId)) return;
-    if (!mounted || generation != _readerNavigationGeneration) return;
-    if (_chapter.itemId != scene.chapterId || _error != null) {
-      _showMessage(_error != null ? '目标章节加载失败：$_error' : '插图章节暂时无法打开，请重试');
-      return;
-    }
-    if (ReaderAiFeaturesStore.instance
-        .scenePreferences(widget.bookId)
-        .hideSavedInText) {
-      _showMessage('已关闭正文插图显示，可在场景设置中开启');
-      return;
-    }
-    final url = Uri.file(scene.path).toString();
-    final image = _chapterLayout?.blocks
-        .where((block) => block.illustration?.url == url)
-        .firstOrNull;
-    if (image == null || !_progressReady || _loading) {
-      _showMessage('插图位置暂时不可用，正文或图库可能已更新');
-      return;
-    }
-    await _landAtOffset(image.start);
-  }
-
   bool _openReaderCharacterAt(Offset globalPosition) {
     final offset = _marksScope?.geometry.chapterOffsetAt(globalPosition);
     final layout = _chapterLayout;
@@ -232,16 +117,6 @@ extension _ReaderPageConfiguration on _ReaderPageState {
     ReaderCharacterStore.instance.addListener(
       _ruleConfigurationChangedListener,
     );
-    try {
-      await ReaderAiFeaturesStore.instance.load();
-    } catch (e) {
-      if (mounted) _showMessage('AI 扩展记录读取失败：$e');
-    }
-    if (mounted) {
-      ReaderAiFeaturesStore.instance.addListener(
-        _readerAiFeaturesChangedListener,
-      );
-    }
     return ReaderStyleStore.instance.resolve(widget.bookId, fallback);
   }
 
@@ -345,8 +220,6 @@ extension _ReaderPageConfiguration on _ReaderPageState {
         await _showReaderCharacters();
       case ReaderBottomTool.scroll:
         _toggleAutoTurn();
-      case ReaderBottomTool.ai:
-        await _showReaderAiFeatures();
     }
   }
 
@@ -382,16 +255,8 @@ extension _ReaderPageConfiguration on _ReaderPageState {
         await _showFullSearch();
       case 'replace':
         await _showTextReplacement();
-      case 'read_aloud':
-        break;
       case 'auto_scroll':
         _toggleAutoTurn();
-      case 'ai_purify':
-        _showAiPanel();
-      case 'ai_characters':
-        await _showReaderCharacters();
-      case 'ai_settings':
-        await _showReaderAiFeatures();
     }
   }
 

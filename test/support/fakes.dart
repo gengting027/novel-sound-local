@@ -15,8 +15,6 @@ import 'package:fqapp/services/chapter_cache_store.dart';
 import 'package:fqapp/services/library_store.dart';
 import 'package:fqapp/services/imported_book_store.dart';
 import 'package:fqapp/services/native_player.dart';
-import 'package:fqapp/services/ai_reading/ai_settings.dart';
-import 'package:fqapp/services/reader_ai_features.dart';
 import 'package:fqapp/services/reader_characters.dart';
 import 'package:fqapp/services/reader_content_config.dart';
 import 'package:fqapp/services/reader_highlight_rules.dart';
@@ -140,7 +138,6 @@ Future<void> _prepareReaderPortTestConfiguration() async {
   for (final name in [
     'bookCharacterProfiles',
     'bookCharacters',
-    AiSettingsStore.boxName,
   ]) {
     if (!Hive.isBoxOpen(name)) {
       _readerPortBoxes.add(
@@ -148,7 +145,6 @@ Future<void> _prepareReaderPortTestConfiguration() async {
       );
     }
   }
-  await AiSettingsStore.instance.init();
   await ReaderContentConfig.load();
   final styles = ReaderStyleStore.instance;
   await styles.load();
@@ -158,7 +154,6 @@ Future<void> _prepareReaderPortTestConfiguration() async {
   );
   await ReaderHighlightRuleStore.instance.load();
   await ReaderCharacterStore.instance.load();
-  await ReaderAiFeaturesStore.instance.load();
 }
 
 Future<int> pumpReaderAndSettle(
@@ -184,7 +179,6 @@ Future<int> pumpReaderAndSettle(
     // ReaderPage saves shared preferences before queuing its style snapshot.
     await ReaderPreferences.load();
     await ReaderStyleStore.instance.drainWritesForTesting();
-    await AiSettingsStore.instance.drainWritesForTesting();
   });
   return count;
 });

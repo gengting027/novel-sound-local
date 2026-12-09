@@ -9,8 +9,10 @@ mixin _ReaderPageFields on State<ReaderPage> {
   int _chapterOrderRevision = 0;
   VoidCallback? _unsubscribeChapterOrder;
   Future<Set<String>>? _tocCachedIdsFuture;
-  Future<List<AiChapterCheckStatus>>? _tocAiStatusesFuture;
   final _tocWordCounts = <String, int>{};
+
+  /// 已经排进预取队列的章节 key，避免同一章重复排队。
+  final _prefetchScheduled = <String>{};
   final ScrollController _scrollController = ScrollController();
   Timer? _saveTimer;
   // 小米公平运行内存 KILL 广播的刷盘注销函数：dispose 时注销，避免 KILL
@@ -25,20 +27,6 @@ mixin _ReaderPageFields on State<ReaderPage> {
   String _content = '';
   ChapterContent _chapterContent = ChapterContent(blocks: const []);
   TextReplacementResult? _replacement;
-  AiChapterView? _aiView;
-  int _aiRevision = -1;
-  int _readerSceneRevision = 0;
-  int _layoutSceneRevision = -1;
-  bool _aiChangeRunning = false;
-  bool _aiChangeQueued = false;
-  bool _aiTemporaryOriginal = false;
-  int? _aiPreviewSourceStart;
-  int? _aiPreviewSourceEnd;
-  String? _aiAutoRequestedKey;
-  final _aiPrefetchScheduled = <String>{};
-  Timer? _aiRefreshTimer;
-  Timer? _aiDeferTimer;
-  Timer? _joinedAiRefreshTimer;
   TextReplacementCancellation? _replacementCancellation;
   int _replacementGeneration = 0;
 
@@ -177,10 +165,13 @@ mixin _ReaderPageFields on State<ReaderPage> {
   String? _readerToastMessage;
   bool _readerToastImmediateDismiss = false;
   Timer? _readerToastTimer;
+
+  /// 合页模式下的重新排版节流：替换规则改动后，相邻章节要重新过一次正文
+  /// 替换，但连续改规则时不该每改一次就重排一遍整个窗口。
+  Timer? _joinedRefreshTimer;
   bool? _readerNoticeClassic;
   final _pagedKey = GlobalKey<ReaderPagedViewState>();
   ReaderChapterLayout? _chapterLayout;
-  int _layoutDisplayRevision = -1;
   ReaderPageMode? _layoutMode;
   int _layoutRevision = 0;
 

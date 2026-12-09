@@ -124,9 +124,6 @@ extension _ReaderPageEpub on _ReaderPageState {
       ideas: _ideas,
       underlines: _underlines,
       rangeUnderlines: _rangeUnderlines,
-      displayRevision: _aiRevision,
-      sceneRevision: _readerSceneRevision,
-      aiView: _currentAiView,
     );
     final document = _epubDocument!;
     final first = _joined ? math.max(0, activeIndex - 1) : activeIndex;
@@ -140,7 +137,6 @@ extension _ReaderPageEpub on _ReaderPageState {
           final current = index == activeIndex;
           if (cached != null &&
               cached.chapter.layout.spec == layout.spec &&
-              cached.chapter.sceneRevision == _readerSceneRevision &&
               (!current || identical(cached.chapter.layout, layout))) {
             return cached;
           }
@@ -186,10 +182,6 @@ extension _ReaderPageEpub on _ReaderPageState {
   List<String> _epubPrivateAssets(ReaderPreferences preferences) {
     final store = ReaderHighlightRuleStore.instance;
     final paths = <String>{
-      for (final scene in ReaderAiFeaturesStore.instance.scenesFor(
-        widget.bookId,
-      ))
-        scene.path,
       for (final rule in [
         ...store.effective(preferences.style),
         ...ReaderCharacterStore.instance.generatedRules(),
@@ -597,7 +589,7 @@ extension _ReaderPageEpub on _ReaderPageState {
       if (!mounted) return;
       _settleReadTime();
       unawaited(_persistProgress());
-      unawaited(_maybeAiPrefetch());
+      unawaited(_maybePrefetchChapters());
     });
   }
 

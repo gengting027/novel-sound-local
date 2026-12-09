@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/reader_config_values.dart';
 import '../../services/reader_menu_settings.dart';
 import '../../services/reader_preferences.dart';
-import '../ai_reading/ai_ui.dart';
+import 'reader_text_input_dialog.dart';
 import 'reader_theme.dart';
 import 'settings/reader_settings_widgets.dart';
 
@@ -296,7 +296,7 @@ class _ReaderFloatingEditorState extends State<_ReaderFloatingEditor> {
   );
 
   Future<void> _pickSeed(String key, String title) async {
-    final input = await showAiTextInputDialog(
+    final input = await showReaderTextInputDialog(
       context,
       title: title,
       hint: 'ARGB 十六进制，00000000 跟随应用，例如 FF6750A4',
@@ -456,8 +456,6 @@ class _SelectionActionsEditor extends StatelessWidget {
     'highlight': '划线',
     'read_aloud': '朗读',
     'search': '搜索',
-    'ai_purify': 'AI 净化',
-    'scene_illustration': '场景插图',
     'character_card': '人物卡',
     'dictionary': '字典',
     'browser': '浏览器',

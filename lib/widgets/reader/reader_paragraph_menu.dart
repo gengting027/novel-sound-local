@@ -23,12 +23,8 @@ enum ReaderParagraphAction {
   underline,
   removeUnderline,
   bookmark,
-  missedChange,
   replace,
   search,
-  aiPurify,
-  sceneIllustration,
-  characterCard,
   dictionary,
   browser,
   edit,
@@ -89,7 +85,6 @@ class ReaderParagraphMenu extends StatelessWidget {
   final bool paragraphScoped;
   final bool showListening;
   final bool showBookmark;
-  final bool showAi;
 
   /// Whole-paragraph 段评 entry; the page sets it only when the pressed
   /// paragraph has ideas to show.
@@ -118,7 +113,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     this.paragraphScoped = true,
     this.showListening = true,
     this.showBookmark = false,
-    this.showAi = false,
     this.showIdeas = false,
     this.maxWidth,
     this.belowAnchor = true,
@@ -134,7 +128,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     required bool paragraphScoped,
     bool showListening = true,
     bool showBookmark = false,
-    bool showAi = false,
     bool showIdeas = false,
     ReaderMenuSettings? menuSettings,
     Set<ReaderParagraphAction> availableActions = const {},
@@ -144,7 +137,6 @@ class ReaderParagraphMenu extends StatelessWidget {
       paragraphScoped: paragraphScoped,
       showListening: showListening,
       showBookmark: showBookmark,
-      showAi: showAi,
       showIdeas: showIdeas,
       settings: menuSettings,
       availableActions: availableActions,
@@ -156,7 +148,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     required bool paragraphScoped,
     required bool showListening,
     required bool showBookmark,
-    required bool showAi,
     required bool showIdeas,
     required ReaderMenuSettings? settings,
     required Set<ReaderParagraphAction> availableActions,
@@ -169,7 +160,6 @@ class ReaderParagraphMenu extends StatelessWidget {
           ? ReaderParagraphAction.removeUnderline
           : ReaderParagraphAction.underline,
       if (showBookmark) ReaderParagraphAction.bookmark,
-      if (showAi) ReaderParagraphAction.missedChange,
       ...availableActions,
     }.toList();
     if (settings == null) return actions;
@@ -191,13 +181,9 @@ class ReaderParagraphMenu extends StatelessWidget {
     ReaderParagraphAction.underline ||
     ReaderParagraphAction.removeUnderline => 'highlight',
     ReaderParagraphAction.bookmark => 'bookmark',
-    ReaderParagraphAction.missedChange => 'missed_change',
     ReaderParagraphAction.ideas => 'ideas',
     ReaderParagraphAction.replace => 'replace',
     ReaderParagraphAction.search => 'search',
-    ReaderParagraphAction.aiPurify => 'ai_purify',
-    ReaderParagraphAction.sceneIllustration => 'scene_illustration',
-    ReaderParagraphAction.characterCard => 'character_card',
     ReaderParagraphAction.dictionary => 'dictionary',
     ReaderParagraphAction.browser => 'browser',
     ReaderParagraphAction.edit => 'edit',
@@ -223,7 +209,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     required bool underlined,
     bool showListening = true,
     bool showBookmark = false,
-    bool showAi = false,
     bool showIdeas = false,
     double avoidBottom = 0,
     bool classic = false,
@@ -236,7 +221,6 @@ class ReaderParagraphMenu extends StatelessWidget {
       paragraphScoped: paragraphScoped,
       showListening: showListening,
       showBookmark: showBookmark,
-      showAi: showAi,
       showIdeas: showIdeas,
       menuSettings: menuSettings,
       availableActions: availableActions,
@@ -283,7 +267,6 @@ class ReaderParagraphMenu extends StatelessWidget {
     paragraphScoped: paragraphScoped,
     showListening: showListening,
     showBookmark: showBookmark,
-    showAi: showAi,
     showIdeas: showIdeas,
     settings: menuSettings,
     availableActions: availableActions,
@@ -309,29 +292,9 @@ class ReaderParagraphMenu extends StatelessWidget {
       LucideIcons.bookmark_plus,
       'bookmark',
     ),
-    ReaderParagraphAction.missedChange => (
-      '漏改了',
-      LucideIcons.sparkles,
-      'missed',
-    ),
     ReaderParagraphAction.ideas => ('段评', LucideIcons.message_square, 'ideas'),
     ReaderParagraphAction.replace => ('替换', LucideIcons.replace, 'replace'),
     ReaderParagraphAction.search => ('搜索', LucideIcons.search, 'search'),
-    ReaderParagraphAction.aiPurify => (
-      'AI 校对',
-      LucideIcons.sparkles,
-      'ai-purify',
-    ),
-    ReaderParagraphAction.sceneIllustration => (
-      '场景插图',
-      LucideIcons.image,
-      'scene-illustration',
-    ),
-    ReaderParagraphAction.characterCard => (
-      '人物卡',
-      LucideIcons.user,
-      'character-card',
-    ),
     ReaderParagraphAction.dictionary => (
       '字典',
       LucideIcons.book_open,

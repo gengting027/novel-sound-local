@@ -8,7 +8,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/reader_config_values.dart';
-import '../../services/reader_ai_features.dart';
 import '../../services/reader_epub_document.dart';
 import '../../services/reader_preferences.dart';
 import 'reader_theme.dart';
@@ -414,9 +413,11 @@ class _ReaderEpubSurfaceState extends State<ReaderEpubSurface> {
               '$root${Platform.pathSeparator}${uri.pathSegments.join(Platform.pathSeparator)}',
             ).absolute;
       if (privateAsset) {
-        if (!ReaderAiFeaturesStore.instance
-            .scenesFor(widget.document.bookId)
-            .any((scene) => File(scene.path).absolute.path == image.path)) {
+        // 私有资源目录只放行本书样式规则引用到的字体与背景图；这条白名单
+        // 与传给渲染层的是同一份，不在其中的文件一律不打开。
+        if (!widget.privateAssets.any(
+          (asset) => File(asset).absolute.path == image.path,
+        )) {
           return;
         }
       } else if (!image.path.startsWith('$root${Platform.pathSeparator}') ||

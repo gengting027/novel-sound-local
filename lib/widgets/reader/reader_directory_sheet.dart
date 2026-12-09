@@ -10,8 +10,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/media_item.dart';
 import '../../models/text_replacement_rule.dart';
-import '../../services/ai_reading/ai_controller.dart';
-import '../../services/ai_reading/ai_models.dart';
 import '../../services/book_txt_export.dart';
 import '../../services/chapter_text_formatter.dart';
 import '../../services/reader_bookmark_store.dart';
@@ -32,8 +30,6 @@ class ReaderDirectorySheet extends StatefulWidget {
     required this.currentIndex,
     required this.cachedIds,
     required this.bookId,
-    required this.aiStatuses,
-    required this.aiController,
     this.preset = ReaderThemePreset.light,
     this.embedded = false,
     this.currentProgress = 0,
@@ -57,8 +53,6 @@ class ReaderDirectorySheet extends StatefulWidget {
   final int currentIndex;
   final Set<String> cachedIds;
   final String bookId;
-  final List<AiChapterCheckStatus> aiStatuses;
-  final AiReadingController aiController;
   final ReaderThemePreset preset;
   final bool embedded;
   final double currentProgress;
@@ -133,7 +127,6 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
   List<int> _rowAnchors = const [];
   List<ReaderBookmark> _bookmarks = const [];
   List<ReaderBookmark> _filteredBookmarks = const [];
-  Map<String, List<AiChapterCheckStatus>> _aiStatusesById = const {};
   Map<String, String> _titles = const {};
   final Set<String> _collapsedVolumes = {};
   final Map<String, Future<int?>> _wordCounts = {};
@@ -157,27 +150,13 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this)..addListener(_onTabChanged);
-    _rebuildAiStatuses();
     _acceptChapters();
     _preferences.addListener(_onPreferencesChanged);
     _bookmarkStore.changes.addListener(_reloadBookmarks);
     _replacementStore.addListener(_refreshTitles);
-    widget.aiController.addListener(_onAiChanged);
     unawaited(_loadInitialSettings());
     unawaited(_reloadBookmarks());
     _positionCurrent();
-  }
-
-  void _rebuildAiStatuses() {
-    if (widget.aiStatuses.isEmpty) {
-      _aiStatusesById = const {};
-      return;
-    }
-    final map = <String, List<AiChapterCheckStatus>>{};
-    for (final status in widget.aiStatuses) {
-      (map[status.chapterId] ??= []).add(status);
-    }
-    _aiStatusesById = map;
   }
 
   void _rebuildFilteredBookmarks() {
@@ -216,13 +195,6 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
   @override
   void didUpdateWidget(ReaderDirectorySheet oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.aiController != widget.aiController) {
-      oldWidget.aiController.removeListener(_onAiChanged);
-      widget.aiController.addListener(_onAiChanged);
-    }
-    if (oldWidget.aiStatuses != widget.aiStatuses) {
-      _rebuildAiStatuses();
-    }
     if (oldWidget.bookmarkStore != widget.bookmarkStore) {
       (oldWidget.bookmarkStore ?? ReaderBookmarkStore.instance).changes
           .removeListener(_reloadBookmarks);
@@ -293,7 +265,6 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
     _preferences.removeListener(_onPreferencesChanged);
     _bookmarkStore.changes.removeListener(_reloadBookmarks);
     _replacementStore.removeListener(_refreshTitles);
-    widget.aiController.removeListener(_onAiChanged);
     _tabs.dispose();
     _chapterScroll.dispose();
     _bookmarkScroll.dispose();
@@ -343,10 +314,6 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
     _lastUseReplace = _preferences.useReplace;
     setState(() {});
     if (replaceChanged) _refreshTitles();
-  }
-
-  void _onAiChanged() {
-    if (mounted) setState(() {});
   }
 
   void _onTabChanged() {
@@ -1117,44 +1084,15 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet>
     );
   }
 
-  AiChapterCheckState? _statusFor(Chapter chapter) {
-    final live = widget.aiController.statusFor(widget.bookId, chapter.itemId);
-    if (live.running) return AiChapterCheckState.running;
-    if (live.error != null) return AiChapterCheckState.failed;
-    if (live.success || live.formal != null) return AiChapterCheckState.checked;
-    final statuses = _aiStatusesById[chapter.itemId];
-    if (statuses == null) return null;
-    for (final status in statuses) {
-      if (status.chapterVersion.isEmpty ||
-          chapter.version.isEmpty ||
-          status.chapterVersion == chapter.version) {
-        return status.state == AiChapterCheckState.unchecked
-            ? null
-            : status.state;
-      }
-    }
-    return null;
-  }
-
   Widget _chapterRow(int index) {
     final chapter = _chapters[index];
     final current = chapter.itemId == _currentId;
     final cached = widget.cachedIds.contains(chapter.itemId);
-    final status = _statusFor(chapter);
     final titleColor = current
         ? _preset.accentColor
         : (cached ? _preset.textColor : _preset.mutedTextColor);
     final metaColor = current ? _preset.accentColor : _preset.mutedTextColor;
-    final tag = [
-      if (chapter.tag.trim().isNotEmpty) chapter.tag.trim(),
-      if (status != null)
-        switch (status) {
-          AiChapterCheckState.running => 'AI 校对中',
-          AiChapterCheckState.checked => 'AI 已校验',
-          AiChapterCheckState.failed => 'AI 校对失败',
-          AiChapterCheckState.unchecked => '',
-        },
-    ].join(' · ');
+    final tag = chapter.tag.trim();
     return Semantics(
       selected: current,
       button: true,

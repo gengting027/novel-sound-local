@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/chapter_ideas.dart';
-import '../../services/ai_reading/ai_controller.dart';
 import '../../services/chapter_text_formatter.dart';
 import '../../services/reader_underline_store.dart';
 import '../../services/text_replacement_engine.dart';
@@ -21,9 +20,6 @@ class JoinedReaderChapter {
     this.ideas = ChapterIdeas.empty,
     this.underlines = const {},
     this.rangeUnderlines = const [],
-    this.displayRevision = -1,
-    this.sceneRevision = 0,
-    this.aiView,
   });
   final String text;
   final ChapterContent content;
@@ -32,15 +28,6 @@ class JoinedReaderChapter {
   final ChapterIdeas ideas;
   final Set<int> underlines;
   final List<ReaderRangeUnderline> rangeUnderlines;
-
-  /// Content-derived AI display revision (mode + formal result + protection +
-  /// custom rules). Used to decide whether a cached neighbor layout is stale.
-  final int displayRevision;
-  final int sceneRevision;
-
-  /// Travels with the content/layout so adopting a neighbor also adopts its
-  /// chapter-specific snapshot, rather than reusing the previously read one.
-  final AiChapterView? aiView;
 
   JoinedReaderChapter withLayout(ReaderChapterLayout value) =>
       JoinedReaderChapter(
@@ -51,9 +38,6 @@ class JoinedReaderChapter {
         ideas: ideas,
         underlines: underlines,
         rangeUnderlines: rangeUnderlines,
-        displayRevision: displayRevision,
-        sceneRevision: sceneRevision,
-        aiView: aiView,
       );
 }
 
@@ -303,10 +287,6 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
           return;
         }
         if (index == widget.index) continue;
-        if (fresh.displayRevision == old.displayRevision &&
-            fresh.sceneRevision == old.sceneRevision) {
-          continue;
-        }
         _replaceChapter(index, fresh);
       }
     } finally {

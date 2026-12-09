@@ -111,9 +111,6 @@ class ReaderRangeUnderline {
   /// display offset; the painter draws a caret there instead of a glyph range.
   final bool deletion;
 
-  /// Optional in-memory payload for display-only AI marks.
-  final Object? payload;
-
   const ReaderRangeUnderline({
     required this.bookId,
     required this.chapterId,
@@ -123,7 +120,6 @@ class ReaderRangeUnderline {
     this.createdAt = 0,
     this.dashed = false,
     this.deletion = false,
-    this.payload,
   });
 
   bool get isEmpty => end <= start;

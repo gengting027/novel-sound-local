@@ -31,8 +31,6 @@ class ReaderControls extends StatelessWidget {
     required this.onOperations,
     required this.onFind,
     required this.onNight,
-    this.onAi,
-    this.aiLabel = 'AI 校对',
   });
 
   final ReaderPreferences preferences;
@@ -52,8 +50,6 @@ class ReaderControls extends StatelessWidget {
   final VoidCallback onOperations;
   final VoidCallback? onFind;
   final VoidCallback onNight;
-  final VoidCallback? onAi;
-  final String aiLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +118,7 @@ class ReaderControls extends StatelessWidget {
                       clip: false,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          maxWidth: DockLayout.widthFor(onAi == null ? 6 : 7),
+                          maxWidth: DockLayout.widthFor(6),
                         ),
                         child: LiquidGlass(
                           key: const ValueKey('reader-liquid-dock'),
@@ -164,13 +160,6 @@ class ReaderControls extends StatelessWidget {
                                 label: '查找',
                                 onPressed: onFind,
                               ),
-                              if (onAi != null)
-                                _DockAction(
-                                  key: const ValueKey('reader-ai'),
-                                  icon: CupertinoIcons.sparkles,
-                                  label: aiLabel,
-                                  onPressed: onAi,
-                                ),
                               _DockAction(
                                 key: const ValueKey('reader-night-entry'),
                                 icon: preset.isDark

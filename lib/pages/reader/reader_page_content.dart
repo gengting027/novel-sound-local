@@ -111,10 +111,6 @@ extension _ReaderPageContent on _ReaderPageState {
                 _closeSelectionBar(clearSelection: true);
                 return;
               }
-              if (_marksScope?.consumeMarkTap == true) {
-                _marksScope!.consumeMarkTap = false;
-                return;
-              }
               if (_openReaderCharacterAt(details.globalPosition)) return;
               final edge = _menuSettings.integer('pageTouchClick').toDouble();
               if (details.localPosition.dx < edge ||

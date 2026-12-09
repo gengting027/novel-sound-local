@@ -77,7 +77,6 @@ extension _ReaderToc on _ReaderPageState {
           chapters[next].title == activeChapter.title &&
           chapters[next].version == activeChapter.version;
       ++_readerNavigationGeneration;
-      AiReadingController.instance.cancelPrefetch();
       _closeSelectionBar(clearSelection: true);
       _setState(() {
         _chapters = chapters;
@@ -160,7 +159,6 @@ extension _ReaderToc on _ReaderPageState {
   Widget _tocContent({
     required bool embedded,
     Set<String> cachedIds = const {},
-    List<AiChapterCheckStatus> statuses = const [],
     ValueChanged<String>? onChapter,
     ValueChanged<ReaderBookmark>? onBookmark,
     VoidCallback? onUnderlines,
@@ -174,8 +172,6 @@ extension _ReaderToc on _ReaderPageState {
     title: widget.title,
     author: _shelfEntry.author,
     cover: widget.cover,
-    aiStatuses: statuses,
-    aiController: AiReadingController.instance,
     preset: _effectivePreset,
     embedded: embedded,
     reverseToc: ReaderChapterOrder.instance.isReversed(widget.bookId),
@@ -301,29 +297,14 @@ extension _ReaderToc on _ReaderPageState {
 
   Widget _desktopTocContent() => FutureBuilder<Set<String>>(
     future: _tocCachedIdsFuture ??= _diskCache.cachedChapterIds(widget.bookId),
-    builder: (context, snapshot) => FutureBuilder<List<AiChapterCheckStatus>>(
-      future: _tocAiStatusesFuture ??= _loadTocAiStatuses(),
-      builder: (context, statuses) => _tocContent(
-        embedded: true,
-        cachedIds: ImportedBookStore.isLocalBookId(widget.bookId)
-            ? {for (final chapter in _chapters) chapter.itemId}
-            : {...?snapshot.data, ..._chapterCache.keys},
-        statuses: statuses.data ?? const [],
-        onClose: () => _setDesktopSidebarOpen(false),
-      ),
+    builder: (context, snapshot) => _tocContent(
+      embedded: true,
+      cachedIds: ImportedBookStore.isLocalBookId(widget.bookId)
+          ? {for (final chapter in _chapters) chapter.itemId}
+          : {...?snapshot.data, ..._chapterCache.keys},
+      onClose: () => _setDesktopSidebarOpen(false),
     ),
   );
-
-  Future<List<AiChapterCheckStatus>> _loadTocAiStatuses() async {
-    try {
-      if (AiReadingController.instance.isReady) {
-        return await AiReadingController.instance.chapterStatuses(
-          widget.bookId,
-        );
-      }
-    } catch (_) {}
-    return const [];
-  }
 
   Future<void> _showDirectory() async {
     _pauseAutoTurn();
@@ -336,21 +317,12 @@ extension _ReaderToc on _ReaderPageState {
     cachedIds = ImportedBookStore.isLocalBookId(widget.bookId)
         ? {for (final chapter in _chapters) chapter.itemId}
         : {...cachedIds, ..._chapterCache.keys};
-    var statuses = const <AiChapterCheckStatus>[];
-    try {
-      if (AiReadingController.instance.isReady) {
-        statuses = await AiReadingController.instance.chapterStatuses(
-          widget.bookId,
-        );
-      }
-    } catch (_) {}
     if (!mounted) return;
     final selected = await Navigator.of(context).push<Object>(
       MaterialPageRoute(
         builder: (routeContext) => _tocContent(
           embedded: false,
           cachedIds: cachedIds,
-          statuses: statuses,
           onChapter: (id) => Navigator.pop(routeContext, id),
           onBookmark: (mark) => Navigator.pop(routeContext, mark),
           onUnderlines: () async {

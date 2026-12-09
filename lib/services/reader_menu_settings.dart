@@ -14,8 +14,7 @@ enum ReaderBottomTool {
   content('content', '内容'),
   floating('floating', '悬浮'),
   characters('characters', '人物'),
-  scroll('scroll', '滚动'),
-  ai('ai', 'AI');
+  scroll('scroll', '滚动');
 
   const ReaderBottomTool(this.key, this.label);
   final String key;
@@ -27,7 +26,6 @@ enum ReaderFloatingTool {
   search('search', '搜索'),
   replace('replace', '替换'),
   theme('theme', '主题'),
-  ai('ai', 'AI'),
   readAloud('read_aloud', '朗读', enabledByDefault: false),
   autoScroll('auto_scroll', '自动阅读', enabledByDefault: false),
   pageAnim('page_anim', '翻页动画', enabledByDefault: false),
@@ -58,7 +56,6 @@ class ReaderMenuSettings {
       'floating',
       'characters',
       'scroll',
-      'ai',
     ],
     'readBottomToolbarOrder': [
       'catalog',
@@ -70,9 +67,7 @@ class ReaderMenuSettings {
       'floating',
       'characters',
       'scroll',
-      'ai',
     ],
-    'readBottomToolbarAiEnabled': false,
     'readFloatingFollowAppGlobally.v1': false,
     'readFloatingGlobalColorStyle.v1': 'vibrant',
     'readFloatingLiquidGlass.v1': true,
@@ -85,7 +80,6 @@ class ReaderMenuSettings {
       'search',
       'replace',
       'theme',
-      'ai',
       'read_aloud',
       'auto_scroll',
       'page_anim',
@@ -99,8 +93,6 @@ class ReaderMenuSettings {
       'highlight',
       'read_aloud',
       'search',
-      'ai_purify',
-      'scene_illustration',
       'character_card',
       'dictionary',
       'browser',
@@ -160,7 +152,6 @@ class ReaderMenuSettings {
     final hidden =
         ReaderBottomTool.values.where((tool) => keys.contains(tool.key)).toSet()
           ..remove(ReaderBottomTool.more);
-    if (!flag('readBottomToolbarAiEnabled')) hidden.add(ReaderBottomTool.ai);
     if (!hidden.contains(ReaderBottomTool.characters) &&
         !hidden.contains(ReaderBottomTool.scroll)) {
       hidden.add(ReaderBottomTool.scroll);
@@ -210,7 +201,6 @@ class ReaderMenuSettings {
     }
     return update({
       'readBottomToolbarHidden': hidden.map((tool) => tool.key).toList(),
-      'readBottomToolbarAiEnabled': !hidden.contains(ReaderBottomTool.ai),
     });
   }
 

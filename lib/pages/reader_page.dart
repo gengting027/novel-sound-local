@@ -27,9 +27,6 @@ import '../services/app_theme.dart';
 import '../services/app_links.dart';
 import '../services/chapter_cache_store.dart';
 import '../services/reader_load_exception.dart';
-import '../services/ai_reading/ai_controller.dart';
-import '../services/ai_reading/ai_coordinator.dart';
-import '../services/ai_reading/ai_models.dart';
 import '../services/chapter_text_formatter.dart';
 import '../services/text_replacement_engine.dart';
 import '../services/text_replacement_store.dart';
@@ -51,13 +48,11 @@ import '../services/reader_style_store.dart';
 import '../services/reader_highlight_rules.dart';
 import '../services/reader_content_config.dart';
 import '../services/reader_characters.dart';
-import '../services/reader_ai_features.dart';
 import '../services/reader_config_values.dart';
 import '../services/reader_epub_document.dart';
 import '../services/reader_epub_projection.dart';
 import '../widgets/reader/reader_epub_surface.dart';
 import '../widgets/reader/reader_character_sheet.dart';
-import '../widgets/reader/reader_ai_features_sheet.dart';
 import '../models/text_replacement_rule.dart';
 import '../widgets/reader/reader_presets_sheet.dart';
 import '../widgets/reader/reader_advanced_style_sheet.dart';
@@ -99,10 +94,6 @@ import '../widgets/reader/reader_paged_view.dart';
 import '../widgets/reader/reader_auto_read_sheet.dart';
 import '../services/reader_auto_read_speed.dart';
 import '../widgets/reader/reader_paragraph_menu.dart';
-import 'ai_reading/ai_edit_detail_sheet.dart';
-import 'ai_reading/feedback/ai_missed_sheet.dart';
-import 'ai_reading/ai_reader_sheet.dart';
-import '../widgets/ai_reading/ai_ui.dart';
 import '../widgets/reader/reader_text_selection.dart';
 import '../widgets/reader/reader_theme.dart';
 import '../widgets/reader/reader_custom_background.dart';
@@ -243,8 +234,6 @@ class _ReaderPageState extends State<ReaderPage>
   late final VoidCallback _autoReadChangedListener = _onAutoReadChanged;
   late final VoidCallback _ruleConfigurationChangedListener =
       _onRuleConfigurationChanged;
-  late final VoidCallback _readerAiFeaturesChangedListener =
-      _onReaderAiFeaturesChanged;
 
   late final ReaderAutoReadEngine _autoRead = ReaderAutoReadEngine(
     vsync: this,
@@ -295,6 +284,8 @@ class _ReaderPageState extends State<ReaderPage>
       _progressReady = false;
     });
     if (result.error != null) _showMessage('本章替换失败，已显示原文：${result.error}');
+    // 合页窗口里相邻的章节也过同一条替换管线，规则一改就要跟着重排。
+    _scheduleJoinedRefresh();
   }
 
   /// Height of the reader's own bottom toolbar (目录/夜间/听书/设置) as measured
@@ -322,7 +313,6 @@ class _ReaderPageState extends State<ReaderPage>
     VolumeKeyService.instance.setOnVolumeKey(_onVolumeKey);
     _syncVolumeKeyEnabled();
     _replacementStore.changes.addListener(_onReplacementChanged);
-    AiReadingController.instance.addListener(_onAiChanged);
     WidgetsBinding.instance.addObserver(this);
     // 小米公平运行内存：KILL 广播到达时刷一次阅读进度，避免被杀丢进度。
     _unregisterFairMemoryFlush = FairMemoryService.instance
@@ -362,7 +352,6 @@ class _ReaderPageState extends State<ReaderPage>
     }
     _catalogFuture = null;
     _tocCachedIdsFuture = null;
-    _tocAiStatusesFuture = null;
     _tocWordCounts.clear();
     if (_usesChapterDiskCache) unawaited(_ensureCatalog().catchError((_) {}));
     unawaited(_applyChapterOrder());
@@ -414,9 +403,6 @@ class _ReaderPageState extends State<ReaderPage>
     ReaderCharacterStore.instance.removeListener(
       _ruleConfigurationChangedListener,
     );
-    ReaderAiFeaturesStore.instance.removeListener(
-      _readerAiFeaturesChangedListener,
-    );
     ReaderCharacterStore.instance.setActiveWork(null);
     _unsubscribeChapterOrder?.call();
     _autoReadDisposed = true;
@@ -432,6 +418,7 @@ class _ReaderPageState extends State<ReaderPage>
     _bookmarkStore.changes.removeListener(_refreshPageBookmarks);
     _pageBookmarksGeneration++;
     _readerToastTimer?.cancel();
+    _joinedRefreshTimer?.cancel();
     _chrome.dispose();
     _locationHighlightTimer?.cancel();
     _progressPreviewActive = false;
@@ -440,10 +427,6 @@ class _ReaderPageState extends State<ReaderPage>
     VolumeKeyService.instance.setOnVolumeKey(null);
     unawaited(VolumeKeyService.instance.setEnabled(false));
     _replacementStore.changes.removeListener(_onReplacementChanged);
-    AiReadingController.instance.removeListener(_onAiChanged);
-    _aiRefreshTimer?.cancel();
-    _aiDeferTimer?.cancel();
-    _joinedAiRefreshTimer?.cancel();
     _replacementCancellation?.cancel();
     ++_replacementGeneration;
     _unregisterFairMemoryFlush?.call();

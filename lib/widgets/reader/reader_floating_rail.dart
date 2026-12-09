@@ -142,7 +142,6 @@ class _ReaderFloatingRailState extends State<ReaderFloatingRail> {
     ReaderFloatingTool.search => Icons.search,
     ReaderFloatingTool.replace => Icons.find_replace,
     ReaderFloatingTool.theme => Icons.brightness_6,
-    ReaderFloatingTool.ai => Icons.auto_awesome,
     ReaderFloatingTool.readAloud => Icons.headphones,
     ReaderFloatingTool.autoScroll =>
       widget.autoReadActive
@@ -156,7 +155,6 @@ class _ReaderFloatingRailState extends State<ReaderFloatingRail> {
     switch (tool) {
       case ReaderFloatingTool.brightness:
       case ReaderFloatingTool.theme:
-      case ReaderFloatingTool.ai:
       case ReaderFloatingTool.pageAnim:
       case ReaderFloatingTool.chinese:
         setState(() => _expanded = _expanded == tool ? null : tool);
@@ -220,24 +218,6 @@ class _ReaderFloatingRailState extends State<ReaderFloatingRail> {
       const {'follow': '跟随系统', 'day': '日间', 'night': '夜间'},
       widget.settings.text('readThemeMode.v1'),
       widget.onThemeSelected,
-    ),
-    ReaderFloatingTool.ai => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final entry in const {
-          'ai_purify': '本章 AI 校对',
-          'ai_characters': '人物卡',
-          'ai_settings': 'AI 功能设置',
-        }.entries)
-          TextButton(
-            onPressed: () {
-              setState(() => _expanded = null);
-              widget.onAction(entry.key);
-            },
-            child: Text(entry.value),
-          ),
-      ],
     ),
     ReaderFloatingTool.pageAnim => _choices(
       '翻页动画',

@@ -147,9 +147,7 @@ class ReaderClassicControls extends StatefulWidget {
     required this.onReplace,
     required this.onListen,
     required this.onSettings,
-    required this.onAi,
     this.autoTurnActive = false,
-    this.aiLabel = 'AI 校对',
     this.menuSettings = const ReaderMenuSettings(),
     this.onToolSelected,
     this.progressControl,
@@ -170,8 +168,6 @@ class ReaderClassicControls extends StatefulWidget {
   final VoidCallback? onListen;
   final VoidCallback onSettings;
   final bool autoTurnActive;
-  final VoidCallback onAi;
-  final String aiLabel;
   final ReaderMenuSettings menuSettings;
   final ValueChanged<ReaderBottomTool>? onToolSelected;
   final Widget? progressControl;
@@ -403,7 +399,6 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
       ReaderBottomTool.more || ReaderBottomTool.floating => widget.onSettings,
       ReaderBottomTool.content => widget.onReplace,
       ReaderBottomTool.scroll => widget.onAutoTurn,
-      ReaderBottomTool.ai => widget.onAi,
       ReaderBottomTool.characters => null,
     };
   }
@@ -439,7 +434,6 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
       'reader-auto-turn-entry',
       LucideIcons.circle_play,
     ),
-    ReaderBottomTool.ai => ('reader-ai-settings-entry', LucideIcons.sparkles),
   };
 
   Widget _actions() {
@@ -461,12 +455,6 @@ class _ReaderClassicControlsState extends State<ReaderClassicControls> {
               LucideIcons.replace,
               '替换',
               widget.onReplace,
-            ),
-            _action(
-              'reader-ai',
-              LucideIcons.sparkles,
-              widget.aiLabel,
-              widget.onAi,
             ),
           ],
         ),

@@ -25,8 +25,7 @@ extension _ReaderPageProgress on _ReaderPageState {
         _layoutIdeasRevision == _ideasRevision &&
         _layoutUnderlineRevision == _underlineRevision &&
         _layoutBubblesVisible == _preferences.showParagraphBubbles &&
-        _layoutSceneRevision == _readerSceneRevision &&
-        _layoutDisplayRevision == _aiRevision) {
+        _layoutBubblesVisible == _preferences.showParagraphBubbles) {
       return _chapterLayout!;
     }
     _resetAutoRead();
@@ -42,8 +41,7 @@ extension _ReaderPageProgress on _ReaderPageState {
         _layoutIdeasRevision == _ideasRevision &&
         _layoutUnderlineRevision == _underlineRevision &&
         _layoutBubblesVisible == bubblesVisible &&
-        _layoutSceneRevision == _readerSceneRevision &&
-        _layoutDisplayRevision == _aiRevision;
+        _layoutBubblesVisible == bubblesVisible;
     final layoutChapter = _chapter;
     final layoutIdeas = _ideas;
     var layout = reusable
@@ -53,8 +51,6 @@ extension _ReaderPageProgress on _ReaderPageState {
             content: _chapterContent,
             replacement: _replacement,
             spec: spec,
-            inlineImages: _readerSceneImages(_chapter.itemId),
-            inlineImageHeight: _readerSceneHeight,
             illustrationScope: _illustrationScopeFor(layoutChapter),
             paragraphBubbles: bubblesVisible ? _ideas.bubbleCounts : const {},
             paragraphBubbleVariants: bubblesVisible
@@ -74,8 +70,6 @@ extension _ReaderPageProgress on _ReaderPageState {
     _layoutIdeasRevision = _ideasRevision;
     _layoutUnderlineRevision = _underlineRevision;
     _layoutBubblesVisible = bubblesVisible;
-    _layoutSceneRevision = _readerSceneRevision;
-    _layoutDisplayRevision = _aiRevision;
     final initialRestore = _needsRestore;
     // Joined content preserves its visible anchor during layout. Restoring a
     // second time after paint would cancel the user's ongoing drag or fling.
@@ -164,7 +158,7 @@ extension _ReaderPageProgress on _ReaderPageState {
       }
     }
     _captureScrollProgress(updateTextOffset: true);
-    unawaited(_maybeAiPrefetch());
+    unawaited(_maybePrefetchChapters());
     _saveTimer = Timer(const Duration(milliseconds: 500), () {
       _settleReadTime();
       unawaited(_persistProgress());
@@ -244,7 +238,7 @@ extension _ReaderPageProgress on _ReaderPageState {
       }
       _settleReadTime();
       unawaited(_persistProgress());
-      unawaited(_maybeAiPrefetch());
+      unawaited(_maybePrefetchChapters());
     }
 
     if (einkModeNotifier.value ||
@@ -323,41 +317,22 @@ extension _ReaderPageProgress on _ReaderPageState {
     _setState(() => _chapterTurnRequest = null);
   }
 
-  Future<void> _maybeAiPrefetch() async {
+  /// 预取下一章正文：本地书翻到下一章时不必再等一次 IO。
+  Future<void> _maybePrefetchChapters() async {
     if (!_progressReady || _loading || _error != null) return;
-    final controller = AiReadingController.instance;
-    final effective = controller.settings.resolve(widget.bookId);
-    if (!effective.enabled || !effective.prefetchEnabled) return;
-    // Turning AI display off is also a signal to stop spending on chapters
-    // the reader may never display in optimized mode.
-    if (effective.displayMode != AiDisplayMode.aiOptimized) return;
     if (_index + 1 >= _chapters.length) return;
-    final progress = _paged
-        ? ((_readerPageCount ?? 1) > 1
-              ? _pageIndex / ((_readerPageCount ?? 1) - 1)
-              : 0.0)
-        : (_lastMaxScroll > 0
-              ? (_lastPosition / _lastMaxScroll).clamp(0.0, 1.0)
-              : 0.0);
     final sourceIndex = _index;
-    final ahead = effective.maxPrefetchChapters.clamp(1, 3);
-    for (var offset = 1; offset <= ahead; offset++) {
-      if (!mounted || _index != sourceIndex || !_routeCurrent) return;
-      final index = _index + offset;
-      if (index >= _chapters.length) break;
-      final next = _chapters[index];
-      final key = '${widget.bookId}\u0000${next.itemId}';
-      if (!_aiPrefetchScheduled.add(key)) continue;
-      unawaited(
-        _prefetchOne(
-          key: key,
-          sourceIndex: sourceIndex,
-          orderRevision: _chapterOrderRevision,
-          chapter: next,
-          progress: progress,
-        ),
-      );
-    }
+    final next = _chapters[_index + 1];
+    final key = '${widget.bookId}\u0000${next.itemId}';
+    if (!_prefetchScheduled.add(key)) return;
+    unawaited(
+      _prefetchOne(
+        key: key,
+        sourceIndex: sourceIndex,
+        orderRevision: _chapterOrderRevision,
+        chapter: next,
+      ),
+    );
   }
 
   Future<void> _prefetchOne({
@@ -365,29 +340,13 @@ extension _ReaderPageProgress on _ReaderPageState {
     required int sourceIndex,
     required int orderRevision,
     required Chapter chapter,
-    required double progress,
   }) async {
     try {
-      final loaded = await _chapterText(chapter);
-      if (!mounted ||
-          _index != sourceIndex ||
-          !_routeCurrent ||
-          orderRevision != _chapterOrderRevision) {
-        return;
-      }
-      final content = ChapterContent.fromCacheText(loaded.text);
-      await AiReadingController.instance.maybePrefetch(
-        bookId: widget.bookId,
-        nextChapterId: chapter.itemId,
-        nextChapterTitle: chapter.title,
-        nextContent: content,
-        nextChapterVersion: chapter.version,
-        chapterProgress: progress,
-      );
+      await _chapterText(chapter);
     } catch (_) {
-      // Prefetch is opportunistic; reading stays on the current chapter.
+      // 预取是机会性的：失败不影响当前章节阅读。
     } finally {
-      _aiPrefetchScheduled.remove(key);
+      _prefetchScheduled.remove(key);
     }
   }
 

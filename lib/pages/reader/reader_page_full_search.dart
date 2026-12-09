@@ -47,29 +47,17 @@ extension _ReaderPageFullSearch on _ReaderPageState {
             cancellation.throwIfCancelled();
             if (!mounted || !active) throw StateError('Search closed');
             final content = ChapterContent.fromCacheText(loaded.text);
-            // Compose with the reader's actual source->display pipeline. This
-            // does not request AI generation or invoke _replaceContent, which
-            // owns cancellation state for the currently displayed chapter.
-            final view = await AiReadingController.instance.viewFor(
-              bookId: widget.bookId,
-              chapterId: chapter.itemId,
+            // 全文搜索走的是和阅读器同一条本地管线：本书的替换规则。这里
+            // 不经过 [_replaceContent]，那个入口持有当前章的取消状态。
+            final engine =
+                widget.replacementEngine ?? TextReplacementEngine.instance;
+            final result = await engine.transform(
+              source: content,
               chapterTitle: chapter.title,
-              content: content,
-              customSnapshot: snapshot,
-              temporaryOriginal: _aiTemporaryOriginal,
-              previewSourceStart: chapter.itemId == _chapter.itemId
-                  ? _aiPreviewSourceStart
-                  : null,
-              previewSourceEnd: chapter.itemId == _chapter.itemId
-                  ? _aiPreviewSourceEnd
-                  : null,
-              replacementEngine: widget.replacementEngine,
+              snapshot: snapshot,
             );
             cancellation.throwIfCancelled();
-            return ReaderContentConfig.transformReplacement(
-              view.composition.replacement,
-              bookConfig,
-            );
+            return ReaderContentConfig.transformReplacement(result, bookConfig);
           },
         ),
       );
