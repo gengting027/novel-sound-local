@@ -156,7 +156,8 @@ void main() {
       find.descendant(of: find.byType(GlassDock), matching: find.text('书架')),
     );
     await tester.pumpAndSettle();
-    expect(selected, 2);
+    // 三 tab 结构下「书架」是第 0 项（此前四 tab 时代指向第 2 项）。
+    expect(selected, 0);
 
     // staticMaterial 单独成立时（视频流 / OLED）同样没有 underlay，
     // 与 animating 无关——既有契约不被本次改动破坏。

@@ -62,20 +62,12 @@ jobs:
       - name: Test layout and playback lifecycle
         shell: pwsh
         run: |
+          # 本地小说阅读器只保留与桌面运行时、图片解码相关的回归；
+          # 听书/播放器/短剧/代理/Boss 键等联网功能的测试已随功能移除。
           $testFiles = @(
-            'test/desktop_detail_layout_test.dart', 'test/desktop_platform_test.dart',
-            'test/desktop_video_layout_test.dart', 'test/player_page_test.dart',
-            'test/drama_download_store_test.dart', 'test/player_connectivity_fallback_test.dart',
-            'test/book_open_entry_test.dart',
+            'test/desktop_platform_test.dart',
             'test/backend_service_test.dart', 'test/network_proxy_preferences_test.dart',
-            'test/local_proxy_discovery_test.dart', 'test/core_proxy_settings_panel_test.dart',
-            'test/proxy_startup_recovery_test.dart',
-            'test/boss_key_test.dart', 'test/settings_audio_rate_engine_test.dart',
-            'test/audio_listening_boundaries_test.dart', 'test/native_player_test.dart',
-            'test/audio_preferences_test.dart', 'test/system_tts_test.dart',
-            'test/system_tts_settings_visual_test.dart', 'test/reader_listen_capsule_test.dart',
             'test/reader_illustration_heif_test.dart', 'test/comment_image_decode_test.dart',
-            'test/comment_reply_images_test.dart',
             'test/reader_illustration_retry_test.dart'
           )
           Write-Output "Layout and playback lifecycle: $($testFiles.Count) test files"
