@@ -236,7 +236,7 @@ class _AboutInfoCard extends StatelessWidget {
             subtitle: '前往 GitHub 发布页查看新版本',
             onTap: () => _launchExternalUrl(
               context,
-              'https://github.com/ch6vip/novel-sound/releases',
+              'https://github.com/gengting027/novel-sound-local/releases',
             ),
           ),
           _InfoRow(
@@ -255,10 +255,10 @@ class _AboutInfoCard extends StatelessWidget {
           _InfoRow(
             icon: LucideIcons.code_xml,
             title: '源代码',
-            subtitle: 'github.com/ch6vip/novel-sound',
+            subtitle: 'github.com/gengting027/novel-sound-local',
             onTap: () => _launchExternalUrl(
               context,
-              'https://github.com/ch6vip/novel-sound',
+              'https://github.com/gengting027/novel-sound-local',
             ),
           ),
           _InfoRow(
@@ -267,7 +267,7 @@ class _AboutInfoCard extends StatelessWidget {
             subtitle: '前往 GitHub Issues 提交',
             onTap: () => _launchExternalUrl(
               context,
-              'https://github.com/ch6vip/novel-sound/issues',
+              'https://github.com/gengting027/novel-sound-local/issues',
             ),
           ),
         ];
