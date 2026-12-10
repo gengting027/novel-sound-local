@@ -30,12 +30,10 @@ import zlib
 
 REQUIRED_LIBRARIES_BY_ABI = {
     "arm64-v8a": {
-        "lib/arm64-v8a/libshortplay_crypto.so",
         "lib/arm64-v8a/libflutter.so",
         "lib/arm64-v8a/libapp.so",
     },
     "armeabi-v7a": {
-        "lib/armeabi-v7a/libshortplay_crypto.so",
         "lib/armeabi-v7a/libflutter.so",
         "lib/armeabi-v7a/libapp.so",
     },
@@ -66,6 +64,11 @@ FORBIDDEN_ENTRY_PREFIXES = (
 FORBIDDEN_LIBRARY_NAMES = frozenset({
     # Short-drama H.265 transcoder: 7.4 MB in the APK and no Dart reference.
     "libbvc2transcode.so",
+    # CENC MP4 streaming decryptor and the WSOLA time-stretcher. Both served
+    # the ExoPlayer host only; the Kotlin side, the C sources and the Gradle
+    # externalNativeBuild entry are gone, so nothing may link them back in.
+    "libshortplay_crypto.so",
+    "libshortplay_tempo.so",
 })
 MAX_ZIP_ENTRIES = 100_000
 MAX_NATIVE_LIBRARIES = 256

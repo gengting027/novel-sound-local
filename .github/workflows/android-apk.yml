@@ -19,14 +19,12 @@ on:
       - 'pubspec.lock'
       - 'analysis_options.yaml'
       - 'test/**'
-      - 'scripts/check_native_alignment.cjs'
       - 'scripts/check_line_budget.sh'
       - 'scripts/format_all.cjs'
       - 'scripts/format_all.sh'
       - 'scripts/generate_app_icons.py'
       - 'scripts/make_test_media.py'
       - 'scripts/verify_android_apk.py'
-      - 'scripts/verify_audio_cenc.cjs'
       - '.github/workflows/android-apk.yml'
   pull_request:
     # Fork PRs receive no signing secrets, so the signing step degrades to an
@@ -46,7 +44,6 @@ env:
   # pubspec.lock 与所有构建平台使用同一 Flutter 工具链，避免解析结果漂移。
   FLUTTER_VERSION: '3.50.0'
   NDK_VERSION: '28.2.13676358'
-  CMAKE_VERSION: '3.22.1'
   BUILD_TOOLS_VERSION: '36.0.0'
   # Certificate the release APK must carry. The built APK is compared against
   # this, so a package signed with the wrong key -- or not signed at all --
@@ -54,17 +51,16 @@ env:
   # as a repository secret.
   RELEASE_SIGNER_SHA256: 'ae9103b74426c649918738c36804b5637c79da57e0ff5d9e68ee7d4f0fb14fe2'
   FQAPP_USE_MAVEN_MIRRORS: 'false'
-  # workers.max / CMAKE_BUILD_PARALLEL_LEVEL stay at 2. Raising them to 4 was
-  # measured and made things WORSE on the 4-vCPU / 16 GB runner: the release APK
-  # compile went 220s -> 342s and :app:testDebugUnitTest 66s -> 91s, i.e. the
-  # extra workers only added memory pressure and context switching. The runner
-  # has 4 cores but the R8 + resource-shrink + CMake phases are not short enough
-  # tasks to benefit from over-subscription.
+  # workers.max stays at 2. Raising it to 4 was measured and made things WORSE
+  # on the 4-vCPU / 16 GB runner: the release APK compile went 220s -> 342s and
+  # :app:testDebugUnitTest 66s -> 91s, i.e. the extra workers only added memory
+  # pressure and context switching. The runner has 4 cores but R8 and
+  # resource-shrink are not short enough tasks to benefit from
+  # over-subscription.
   # kotlin.incremental is forced back on: gradle.properties disables it to dodge
   # a Windows file-locking bug ("Could not close incremental caches"), and CI is
   # Linux-only. A system property overrides the gradle.properties entry.
   GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx1536m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m" -Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false -Dkotlin.incremental=true'
-  CMAKE_BUILD_PARALLEL_LEVEL: '2'
 
 jobs:
   apk:
@@ -144,8 +140,8 @@ jobs:
       # cache it also restores the local build cache (caches/build-cache-1) and
       # the compiled build scripts / transformed jars, which is what actually
       # makes the second and later `flutter build apk` runs cheap. The release
-      # build reuses every cacheable task output (R8, resource shrink, CMake
-      # objects for shortplay_crypto) instead of redoing them.
+      # build reuses every cacheable task output (R8, resource shrink, the
+      # Kotlin compile) instead of redoing them.
       # Cache writes are limited to master by default; PRs read only, which is
       # the behaviour we want for a public repo's cache budget.
       - name: Set up Gradle
@@ -166,15 +162,15 @@ jobs:
 
       # Only the components the runner image lacks are downloaded. The
       # ubuntu-24.04 image already ships build-tools 36.0.0, platforms;android-36
-      # and several NDK/CMake revisions, but never the exact pinned pair below
-      # (28.2.x is not among 27.3/29/30; 3.22.1 is not among 3.31/4.1). Asking
-      # sdkmanager for the already-present packages costs network round-trips for
-      # no downloads, so they are dropped. Each missing piece is cached on its own
-      # key: an NDK bump must not invalidate the CMake entry (and vice versa).
+      # and several NDK revisions, but never the exact pinned one below
+      # (28.2.x is not among 27.3/29/30). Asking sdkmanager for the
+      # already-present packages costs network round-trips for no downloads, so
+      # they are dropped. The app module no longer compiles C, but AGP still
+      # uses this NDK to strip the .so that plugins ship, so it stays pinned.
       # The runner image's Android SDK root, spelled out instead of using
       # ${{ env.ANDROID_HOME }}: that variable is injected into the job at RUN
       # time, while `${{ }}` is expanded at PARSE time, so it evaluated to an
-      # empty string and the cache paths silently became /ndk/... and /cmake/...
+      # empty string and the cache paths silently became /ndk/...
       # (actions/cache then refused to save -- "Path(s) specified in the action
       # for caching do(es) not exist" -- so these caches never worked at all).
       # This is the path actions/runner-images documents for ubuntu-24.04.
@@ -184,13 +180,6 @@ jobs:
         with:
           path: /usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}
           key: android-ndk-${{ env.NDK_VERSION }}-${{ runner.os }}
-
-      - name: Cache the pinned CMake
-        id: cmake-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: /usr/local/lib/android/sdk/cmake/${{ env.CMAKE_VERSION }}
-          key: android-cmake-${{ env.CMAKE_VERSION }}-${{ runner.os }}
 
       - name: Install the missing Android SDK components
         run: |
@@ -202,23 +191,17 @@ jobs:
           if [ ! -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
             missing+=("ndk;$NDK_VERSION")
           fi
-          if [ ! -d "$ANDROID_HOME/cmake/$CMAKE_VERSION" ]; then
-            missing+=("cmake;$CMAKE_VERSION")
-          fi
           if [ "${#missing[@]}" -gt 0 ]; then
             "$sdkmanager_bin" "${missing[@]}"
           else
-            printf 'NDK %s and CMake %s restored from cache; nothing to install.\n' \
-              "$NDK_VERSION" "$CMAKE_VERSION"
+            printf 'NDK %s restored from cache; nothing to install.\n' "$NDK_VERSION"
           fi
           printf 'ANDROID_NDK_HOME=%s/ndk/%s\n' "$ANDROID_HOME" "$NDK_VERSION" >> "$GITHUB_ENV"
           flutter config --android-sdk "$ANDROID_HOME" --no-analytics
 
-      - name: Check the Web assets, audio diagnostics, precompiled core contract, and media fixture
+      - name: Check the Web assets and media fixture
         run: >-
           node --test test/web_assets_test.cjs
-          test/verify_audio_cenc_test.cjs
-          test/check_native_alignment_test.cjs
           test/make_test_media_test.cjs
 
       - name: Resolve Dart package dependencies
@@ -363,7 +346,7 @@ jobs:
             else
               printf 'Release signer: none (UNSIGNED build -- inspection only)\n'
             fi
-            printf 'NDK: %s\nCMake: %s\nAndroid Build Tools: %s\n' "$NDK_VERSION" "$CMAKE_VERSION" "$BUILD_TOOLS_VERSION"
+            printf 'NDK: %s\nAndroid Build Tools: %s\n' "$NDK_VERSION" "$BUILD_TOOLS_VERSION"
             flutter --version
             java -version 2>&1
           } > build/ci-artifacts/build-info.txt

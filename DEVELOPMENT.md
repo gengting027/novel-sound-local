@@ -98,15 +98,15 @@ novel-sound/
 │   └── src/rust/                    # FRB 生成绑定
 ├── prebuilt/core/                   # 九份核心成品（含 iOS 真机与模拟器）
 ├── android/                         # Android 工程、原生插件与 JVM 测试
-├── native/                          # CENC 流式 C 解密库、JNI 与 CMake
+├── native/                          # Linux 桌面桥（Android 不再编译 C）
 ├── assets/                          # 配置示例、过滤器、图片和动画
 ├── test/                            # Flutter 测试及 Node 主机回归
 ├── scripts/                         # 构建、验证和资源生成；见 scripts/README.md
-├── .github/workflows/               # Android APK 与原生库 CI
+├── .github/workflows/               # Android APK、Release 与其它 CI
 └── pubspec.yaml                     # Flutter 版本、依赖与资源声明
 ```
 
-> **仓内核心成品**：九份核心库直接随仓分发，见 [prebuilt/core](prebuilt/core/)。Android Gradle 直接复制两个 ABI；桌面打包安装为既有运行时库名；iOS 构建校验三份静态库后按 SDK 分发，合并两种模拟器架构。`libshortplay_crypto.so` 仍由公开 `native/` 的 C 源码在 Android 构建时生成。
+> **仓内核心成品**：九份核心库直接随仓分发，见 [prebuilt/core](prebuilt/core/)。Android Gradle 直接复制两个 ABI；桌面打包安装为既有运行时库名；iOS 构建校验三份静态库后按 SDK 分发，合并两种模拟器架构。APK 里不再有仓库自己编译的 `.so`，见「包体构成与已摘除的死重」。
 
 ## 注释与公开依据
 
@@ -169,8 +169,7 @@ Linux/macOS 对应 `bash scripts/format_all.sh --since origin/master`，加 `--c
 | flutter_rust_bridge | 2.13.0 | 壳使用已生成的 Dart 绑定，与成品 manifest 对应 |
 | Android SDK | 36 (platform) + Build-Tools | 编译 APK |
 | JDK | 17 | Android Gradle 构建 |
-| Android NDK | 28.2.13676358 | 编译公开的 C 流式解密库（`native/android`） |
-| CMake | 3.22.1 | Android 构建自动编译 C 库 |
+| Android NDK | 28.2.13676358 | 只用于 strip 插件带来的预编译 `.so`；本模块不再编译 C |
 | Visual Studio | 2022（「使用 C++ 的桌面开发」工作负载） | 仅构建 Windows 桌面端（可选） |
 
 > Flutter 3.50 已把 Material 与 Cupertino 拆到 `material_ui` / `cupertino_ui`。
@@ -201,17 +200,15 @@ node scripts/prepare_core.cjs
 > 首次启动时由 `BackendService` 从示例初始化，此后设备实际注册的池保存在应用私有目录，
 > 后续资源升级会保留它。
 
-### 2. 构建加密播放库
+### 2. 核对核心成品
 
-`native/` 提供自行实现的 CENC MP4 流式解密核心，沿用 `com.example.shortplay.CryptoNative`
-JNI 接口与 ExoPlayer。Gradle 通过 CMake 自动编译 `libshortplay_crypto.so`，支持边读边解密与拖动，
-使用 NDK 28 并显式设置 16 KB ELF 对齐，不再需要下载外部预编译 crypto 库。
+加密播放库（CENC 解密）与语速时伸缩库已随联网播放栈下线：`native/crypto_core`、
+`native/audio_tempo`、两个 JNI 桥、CMake 入口、Kotlin 宿主与 media3/OkHttp 依赖全部删除，
+详见 [原生代码说明](native/README.md)。Gradle 侧不再有 `externalNativeBuild`，
+`jniLibs/` 里也不应再出现 `libshortplay_crypto.so`；`scripts/verify_android_apk.py`
+把它列进 `FORBIDDEN_LIBRARY_NAMES`，回来了就直接判红。
 
-升级旧工作区时，请把 `android/app/src/main/jniLibs/arm64-v8a/libshortplay_crypto.so`
-备份到 `jniLibs` 之外，避免它与自动生成的库重复。Gradle 会检查旧输入与原生库是否就绪。
-核心库从 `prebuilt/core/` 直接复制；C 库由下一步 APK 构建自动生成。
-
-实现范围、支持的 MP4 格式、主机回归和设备验证边界见 [C 库说明](native/README.md)。
+核心库（含加密播放）从 `prebuilt/core/` 直接复制，Android Gradle 负责两个 ABI。
 
 ### 3. 构建 APK
 
@@ -253,9 +250,8 @@ Remove-Item Env:FQAPP_COEXIST
 `app-release.apk`、SHA-256、签名与 16 KiB 对齐报告、源码版本和工具版本，产物保留 14 天。
 
 [工作流](.github/workflows/android-apk.yml) 固定 Flutter `3.50.0`、
-flutter_rust_bridge `2.13.0`、JDK 17、NDK `28.2.13676358` 和 CMake `3.22.1`。
-C 解密库（`native/android`）与语速处理库（`native/audio_tempo`）仍在 runner 上编译，
-编译方式见该目录 `README.md`。CI 设置 `FQAPP_USE_MAVEN_MIRRORS=false`
+flutter_rust_bridge `2.13.0`、JDK 17 和 NDK `28.2.13676358`（只用于 strip 预编译 `.so`）。
+APK 构建里不再有 C/CMake 阶段。CI 设置 `FQAPP_USE_MAVEN_MIRRORS=false`
 使用官方 Maven 源；本地构建默认仍使用国内镜像。
 
 每次构建运行真实 Dart→FRB→核心集成、Web 与诊断脚本测试、Flutter 静态分析与完整单元/组件测试，
@@ -356,13 +352,33 @@ Android 安装与功能验证默认使用 MuMu，连接和启动命令见[MuMu �
   投票的真实实现是 `DesktopPlatform._setAwake`，它的串行队列、失败回滚与
   `WINDOWS_AWAKE_FAILED` 判定仍由该文件其余 6 个用例覆盖。
 
-**Kotlin 侧仍在包里**：`NativePlayerPlugin.kt`（约 2100 行）+ `CryptoNative.kt`
-（约 900 行）仍注册在 `MainActivity`，因此 `classes.dex` 里的 media3、OkHttp 与
-`libshortplay_crypto.so` / `libshortplay_tempo.so` 都还在 APK 中。要真瘦下来得连
-12 个依赖该簇的 JVM 测试（`NativePlayerCreationTest`、`NativeVideoOutputTest`、
-`CryptoDataSourceTest` 等）、`AndroidManifest` 里的两个前台服务与
-`SYSTEM_ALERT_WINDOW`/`supportsPictureInPicture`、`proguard-rules.pro` 的 keep 规则
-一起改，属于独立一轮的工作。
+**Kotlin 侧也已摘除（2026-12-10）**。整个 ExoPlayer 宿主是一簇封闭的死代码：
+14 个 Kotlin 文件只互相引用，除 `MainActivity` 的注册外没有任何外部入口，
+Dart 侧对 `fqapp/native_player`、`app/pip`、`fqapp/player_system_ui`、
+`fqapp/core_restart` 四个通道的引用全为 0。删除范围：
+
+- 播放器本体与伴生件：`NativePlayerPlugin`（2112 行）、`NativeVideoOutput`、
+  `SpeechTempoProcessor`、`WsolaProcessorChain`、`PipVideoPlatformView`、
+  `NativeGestureLevels`、`NativePlaybackDiagnostics`、`CryptoNative`（904 行）。
+- 两个前台服务与它们的图片缓存：`ListenKeepAliveService`、`FloatingVideoService`、
+  `CoverBitmapCache`，连同 Manifest 里的 `mediaPlayback` 服务声明、
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` 与 `SYSTEM_ALERT_WINDOW`。
+- 播放页的全屏系统栏：`PlayerSystemUiPlugin` + `PlayerSystemBarsSession`（通道无消费者）。
+- PiP 与重启：`MainActivity` 里的 `app/pip`、`fqapp/core_restart` 通道与
+  `supportsPictureInPicture`，以及 `CoreRestartActivity`。
+- C 侧：`native/{CMakeLists.txt,android,crypto_core,audio_tempo,third_party}` 与
+  Gradle 的 `externalNativeBuild`。
+- 依赖：`androidx.media3`（exoplayer/common/datasource）、`androidx.media:media`、
+  `com.squareup.okhttp3:okhttp`；`proguard-rules.pro` 里 `CryptoNative`/`HttpBridge`/
+  `NativePlayerPlugin`/`NativeVideoOutput`/`SpeechTempoProcessor` 的 keep 规则。
+- 测试：17 个 JVM 测试（`NativePlayerCreationTest`、`NativeVideoOutputTest`、
+  `CryptoDataSourceTest`、`SpeechTempoProcessorTest`、`WsolaPositionTest`、
+  `AudioRateEngineTest`、`HttpRangeDiagnosticsTest`、`OfflineFileBridgeTest` 等）
+  与 5 个 Node 原生回归（`native_*_test.cjs`）、`verify_audio_cenc.cjs`、
+  `check_native_alignment.cjs`、`native-crypto.yml`。
+
+保留 `RendererCompatibility`：它的 MT6895/天玑 8100 策略是进程级渲染后端选择，
+不只影响视频纹理；`fqapp/volume-key` 与 `fqapp/haptics` 通道仍被 Dart 使用。
 
 ### Gradle 国内镜像
 
@@ -754,7 +770,7 @@ await rust.init(
 因此核心始终采用「共享库 + 进程内加载」的形态：`libfqapi_core.so`
 随 APK 打包，Flutter 通过 flutter_rust_bridge 的 FFI 调用。
 
-安装 NDK（例如 `sdkmanager "ndk;28.2.13676358"`，用于公开的 C 解密库构建）后，可查看仓内核心路径：
+安装 NDK（例如 `sdkmanager "ndk;28.2.13676358"`，用于 strip 插件带来的预编译 `.so`）后，可查看仓内核心路径：
 
 ```powershell
 node scripts/prepare_core.cjs
@@ -763,7 +779,7 @@ node scripts/prepare_core.cjs
 Rust 核心会使用配置文件推导运行目录，过滤器和 `src/` 均按绝对路径加载；
 loopback HTTP 适配器只绑定 `127.0.0.1`，`/health`、`/api/v1/*` 与 `/src/*` 共用同一分发器。
 读路由对任何本机客户端开放（供阅读软件等外部工具调用），写路由仍要求每次启动的能力值。
-加密播放所需的 `libshortplay_crypto.so` 由 APK 构建自动从 `native/` 生成。
+加密播放由 `prebuilt/core/` 里的 Rust 核心完成，APK 构建不再编译任何 C。
 
 ---
 
@@ -1026,6 +1042,12 @@ App 通过 `ApiClient` 调用后端 **`/api/v1/*` 业务路由**（Rust 核心 `
 - 自动缓存上限为 500 章或 80 MB，超出后清理较久未读的章节；「下载」的章节在这个预算之外，会一直保留到你手动删除
 
 ### 播放器（`player_page.dart`）
+
+> **本节已作废**：`player_page.dart`、`services/playback_gesture_levels.dart`、
+> `services/player_layout_preferences.dart` 都随联网播放栈移除，Android 侧的
+> `NativePlayerPlugin` 与两个原生库也已在 2026-12-10 删除。下面的布局、手势、
+> 倍速与诊断记录只作为历史存档保留，不再对应仓库里的任何代码。
+
 - 短剧与漫剧共享播放器；漫剧保留独立历史类型，并兼容以前按短剧保存的系列和播放位置
 - 原生 Media3 播放器播放后端返回的流地址（客户端自动补全 URL）
 - MT6895 / 天玑 8100 设备在 Flutter 引擎启动前关闭 Impeller，使用 Skia/OpenGL ES 兼容视频纹理；其他芯片保留默认渲染策略。此策略不关闭 Media3 硬件解码，也不更换 SurfaceProducer。冷启动 logcat 中 `FqRenderer` 的 `policy=skia-opengles` 表示已应用启动参数，实际花屏是否消失仍需设备验收。实现入口为 `MainActivity.getFlutterShellArgs()` 和 `RendererCompatibility.kt`。
@@ -1523,7 +1545,7 @@ APK 缺 `io.flutter.plugins.GeneratedPluginRegistrant`,启动即类缺失后 SIG
 ### 1. 原生库与设备验证
 
 - 预编译核心随 APK 打包并在进程内加载。Android Gradle 按当前 App 版本直接复制仓内成品，不需要额外校验清单。
-- 加密播放使用 `native/` 中的 C 源码，Gradle/CMake 自动生成 `libshortplay_crypto.so`。
+- APK 里没有仓库自己编译的 `.so`：CENC 解密与语速时伸缩两套 C 代码已随 ExoPlayer 宿主删除。
 - 直接构建 arm64 APK，默认用 MuMu 验证 `/health`、搜索、阅读和加密视频播放；硬件相关行为仍需另行真机验证。Android 的纯 JVM 测试不会加载这两份库。
 
 ### 2. 调试技巧

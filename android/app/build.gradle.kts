@@ -47,15 +47,11 @@ val coexistBuild = providers.environmentVariable("FQAPP_COEXIST")
 android {
     namespace = "com.fqapp.fqapp"
     compileSdk = flutter.compileSdkVersion
-    // Compile the in-repository crypto core with the NDK's 16 KiB support.
+    // Nothing in this module compiles C any more, but the NDK is still the
+    // toolchain AGP uses to strip the prebuilt .so that plugins ship
+    // (libdartjni.so, libdatastore_shared_counter.so). Pin it so the strip
+    // step cannot silently fall back to a runner default.
     ndkVersion = "28.2.13676358"
-
-    externalNativeBuild {
-        cmake {
-            path = file("../../native/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -85,14 +81,6 @@ android {
         //
         // NOTE: do not re-add abiFilters to "restrict" the build. It breaks
         // every split build at configuration time.
-        externalNativeBuild {
-            cmake {
-                // shortplay_tempo 是 issue #129 的 WSOLA 时伸缩库，必须一起打包；
-                // 漏在这里 Gradle 不会编译它，运行期 System.loadLibrary 会抛
-                // UnsatisfiedLinkError。
-                targets += listOf("shortplay_crypto", "shortplay_tempo")
-            }
-        }
     }
 
     // 安装期解包原生库。**别删这个开关**：AGP 对 minSdk >= 23 默认把 .so 以
@@ -177,22 +165,6 @@ dependencies {
     implementation("commons-net:commons-net:3.12.0")
     implementation("com.hierynomus:smbj:0.14.0")
     implementation("org.glassfish:javax.el:3.0.1-b12")
-
-    // OkHttp powers HttpBridge.httpRange, the range fetcher the C crypto
-    // core calls back into for streaming CENC decrypt.
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
-    // Media3 ExoPlayer — NativePlayerPlugin host for short-drama playback.
-    val media3Version = "1.4.1"
-    implementation("androidx.media3:media3-exoplayer:$media3Version")
-    implementation("androidx.media3:media3-common:$media3Version")
-    implementation("androidx.media3:media3-datasource:$media3Version")
-
-    // MediaStyle + MediaSessionCompat for the listen-mode foreground notification.
-    // Without a media session the notification is a plain one: on Android 12+ its
-    // action buttons stay hidden until the user expands it, and the app never shows
-    // up in the system media controls (Quick Settings card, lock screen, headset keys).
-    implementation("androidx.media:media:1.7.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.mockito:mockito-core:5.23.0")
